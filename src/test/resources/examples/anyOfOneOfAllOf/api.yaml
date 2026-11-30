@@ -256,3 +256,61 @@ components:
           properties:
             status_code:
               type: integer
+
+    SiblingPropsWithOneOf:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+      oneOf:
+        - $ref: '#/components/schemas/FirstOneB'
+        - $ref: '#/components/schemas/SecondOneB'
+
+    SiblingPropsWithAnyOf:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+      anyOf:
+        - $ref: '#/components/schemas/FirstAnyA'
+        - $ref: '#/components/schemas/SecondAnyA'
+
+    SiblingPropsWithoutType:
+      required:
+        - id
+      properties:
+        id:
+          type: string
+      anyOf:
+        - $ref: '#/components/schemas/FirstAnyA'
+        - $ref: '#/components/schemas/SecondAnyA'
+
+    ExplicitPropsWithOneOf:
+      type: object
+      allOf:
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+        - oneOf:
+            - $ref: '#/components/schemas/FirstOneB'
+            - $ref: '#/components/schemas/SecondOneB'
+
+    ExplicitPropsWithAnyOf:
+      type: object
+      allOf:
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+        - anyOf:
+            - $ref: '#/components/schemas/FirstAnyA'
+            - $ref: '#/components/schemas/SecondAnyA'

@@ -839,23 +839,9 @@ class ModelGeneratorTest {
         )
 
     @Test
-    fun `mixing oneOf with object type throws constructive error`() =
+    fun `sibling properties beside a union of primitive variants throw constructive error`() =
         assertExceptionWithMessage(
-            "/badInput/ErrorMixingOneOfWithObject.yaml",
-            "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
-        )
-
-    @Test
-    fun `mixing anyOf with object type throws constructive error`() =
-        assertExceptionWithMessage(
-            "/badInput/ErrorMixingAnyOfWithObject.yaml",
-            "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
-        )
-
-    @Test
-    fun `mixing allOf with object type throws constructive error`() =
-        assertExceptionWithMessage(
-            "/badInput/ErrorMixingAllOfWithObject.yaml",
+            "/badInput/ErrorSiblingPropertiesWithPrimitiveUnion.yaml",
             "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
         )
 

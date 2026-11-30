@@ -1,0 +1,11 @@
+openapi: 3.0.0
+components:
+  schemas:
+    PrimitiveUnionWithSiblingProperties:
+      type: object
+      properties:
+        id:
+          type: string
+      oneOf:
+        - type: string
+        - type: integer
