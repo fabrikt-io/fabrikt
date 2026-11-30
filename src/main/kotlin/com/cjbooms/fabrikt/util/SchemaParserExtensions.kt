@@ -43,8 +43,11 @@ object SchemaParserExtensions {
     private const val EXTENSIBLE_ENUM_KEY = "x-extensible-enum"
 
     fun Schema.isPolymorphicSuperType(): Boolean =
-        discriminator.propertyName != null ||
-            getDiscriminatorForInlinedObjectUnderAllOf()?.propertyName != null
+        !isSchemaLess() &&
+            (
+                discriminator.propertyName != null ||
+                    getDiscriminatorForInlinedObjectUnderAllOf()?.propertyName != null
+            )
 
     fun Schema.schemaLocation(): String = jsonPathFromRoot
 
@@ -245,7 +248,7 @@ object SchemaParserExtensions {
 
     fun Schema.getSuperType(api: OpenApi3): Schema? =
         getEnclosingSchema(api)?.let { schema ->
-            schema.allOfAncestors().firstOrNull { it.isPolymorphicSuperType() && !it.isSchemaLess() }
+            schema.allOfAncestors().firstOrNull { it.isPolymorphicSuperType() }
         }
 
     internal fun Schema.discriminatedRoot(): Schema? = allOfAncestors().firstOrNull { it.isPolymorphicSuperType() }
