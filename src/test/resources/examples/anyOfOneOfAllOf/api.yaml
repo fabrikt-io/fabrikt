@@ -278,3 +278,13 @@ components:
       anyOf:
         - $ref: '#/components/schemas/FirstAnyA'
         - $ref: '#/components/schemas/SecondAnyA'
+
+    SiblingPropsWithoutType:
+      required:
+        - id
+      properties:
+        id:
+          type: string
+      anyOf:
+        - $ref: '#/components/schemas/FirstAnyA'
+        - $ref: '#/components/schemas/SecondAnyA'
