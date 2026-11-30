@@ -853,11 +853,52 @@ class ModelGeneratorTest {
         )
 
     @Test
-    fun `mixing allOf with object type throws constructive error`() =
+    fun `sibling properties redefining an inherited allOf property throw constructive error`() =
         assertExceptionWithMessage(
             "/badInput/ErrorMixingAllOfWithObject.yaml",
             "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
         )
+
+    @Test
+    fun `sibling properties beside allOf generate the same models as an explicit allOf member`() {
+        fun generate(child: String): Map<String, String> =
+            ModelGenerator(
+                Packages("blah"),
+                SourceApi(
+                    """
+                    openapi: 3.0.3
+                    info: {title: t, version: '1'}
+                    paths: {}
+                    components:
+                      schemas:
+                        Parent: {type: object, required: [name], properties: {name: {type: string}}}
+                        Child:
+                          type: object
+                    """.trimIndent() + "\n" + child,
+                ),
+            ).generate().files.associate { it.name to it.toString() }
+
+        val sibling =
+            generate(
+                """
+                      allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
+                      required: [mode]
+                      properties: {mode: {type: string}}
+                """.trimIndent().prependIndent("      "),
+            )
+        val explicit =
+            generate(
+                """
+                      allOf:
+                        - ${'$'}ref: '#/components/schemas/Parent'
+                        - type: object
+                          required: [mode]
+                          properties: {mode: {type: string}}
+                """.trimIndent().prependIndent("      "),
+            )
+
+        assertThat(sibling).containsKey("Child").isEqualTo(explicit)
+    }
 
     private fun assertExceptionWithMessage(
         path: String,

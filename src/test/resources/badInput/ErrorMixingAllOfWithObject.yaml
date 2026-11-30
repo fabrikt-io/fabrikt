@@ -7,6 +7,8 @@ components:
         - forth_property
         - fifth_property
       properties:
+        first_property:
+          type: integer
         forth_property:
           type: string
         fifth_property:
