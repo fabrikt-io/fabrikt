@@ -44,7 +44,11 @@ internal object SiblingAllOfNormalizer {
         val ref = node.path("\$ref").asText()
         val target = if (ref.startsWith("#/")) root.at(ref.removePrefix("#")) else node
         if (target.isMissingNode || target in seen) return emptySet()
-        return target.path("properties").fieldNames().asSequence().toSet() +
+        return target
+            .path("properties")
+            .fieldNames()
+            .asSequence()
+            .toSet() +
             target.path("allOf").flatMap { inheritedPropertyNames(it, root, seen + setOf(target)) }
     }
 }

@@ -192,3 +192,20 @@ components:
       properties:
         name:
           type: string
+    SiblingBase:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+    SiblingTypedChild:
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/SiblingBase'
+      required:
+        - mode
+      properties:
+        mode:
+          type: string
+          enum: [direct, bulk]

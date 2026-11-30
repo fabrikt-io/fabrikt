@@ -32,8 +32,21 @@ class SiblingAllOfNormalizerTest {
         assertThat(child.has("required")).isFalse()
         assertThat(child.path("description").asText()).isEqualTo("kept")
         assertThat(child.path("allOf")).hasSize(2)
-        assertThat(child.path("allOf").get(1).path("required").get(0).asText()).isEqualTo("b")
-        assertThat(child.path("allOf").get(1).path("properties").has("b")).isTrue()
+        assertThat(
+            child
+                .path("allOf")
+                .get(1)
+                .path("required")
+                .get(0)
+                .asText(),
+        ).isEqualTo("b")
+        assertThat(
+            child
+                .path("allOf")
+                .get(1)
+                .path("properties")
+                .has("b"),
+        ).isTrue()
     }
 
     @Test
