@@ -8,6 +8,7 @@ paths:
       summary: "GET example path 1"
       parameters:
         - $ref: "#/components/parameters/ListQueryParamExploded"
+        - $ref: "#/components/parameters/ListQueryParamUnique"
         - $ref: "#/components/parameters/QueryParam2"
         - $ref: "#/components/parameters/ListQueryParamInt"
         - $ref: "#/components/parameters/JsonEncodedHeaderParam"
@@ -174,6 +175,16 @@ components:
           type: "string"
       required: false
       allowEmptyValue: false
+
+    ListQueryParamUnique:
+      name: "unique_list_query_param"
+      in: "query"
+      schema:
+        type: "array"
+        uniqueItems: true
+        items:
+          type: "string"
+      required: false
 
     ListQueryParamCsv:
       name: "csv_list_query_param"
