@@ -569,6 +569,29 @@ components:
       properties:
         animal:
           $ref: '#/components/schemas/Animal'
+    # A discriminated parent without properties is not generated, so its children do not extend it.
+    DiscriminatorOnlyParent:
+      type: object
+      discriminator:
+        propertyName: function
+        mapping:
+          count: '#/components/schemas/DiscriminatorOnlyCount'
+          sum: '#/components/schemas/DiscriminatorOnlySum'
+    DiscriminatorOnlyCount:
+      allOf:
+        - $ref: '#/components/schemas/DiscriminatorOnlyParent'
+        - type: object
+          properties:
+            column:
+              type: string
+    DiscriminatorOnlySum:
+      allOf:
+        - $ref: '#/components/schemas/DiscriminatorOnlyParent'
+        - type: object
+          required: [column]
+          properties:
+            column:
+              type: string
   responses:
     NarrowedDiscriminatorResponse:
       content:

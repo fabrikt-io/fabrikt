@@ -245,7 +245,7 @@ object SchemaParserExtensions {
 
     fun Schema.getSuperType(api: OpenApi3): Schema? =
         getEnclosingSchema(api)?.let { schema ->
-            schema.allOfAncestors().firstOrNull { it.isPolymorphicSuperType() }
+            schema.allOfAncestors().firstOrNull { it.isPolymorphicSuperType() && !it.isSchemaLess() }
         }
 
     internal fun Schema.discriminatedRoot(): Schema? = allOfAncestors().firstOrNull { it.isPolymorphicSuperType() }
