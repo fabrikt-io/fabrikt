@@ -282,7 +282,7 @@ To override additional-properties handling globally across all generated models,
 
 ### 7. Declare `properties` and `required` beside `allOf`
 
-A schema that declares `properties` and `required` beside `allOf` generates the same model as the schema with those keywords in an extra `allOf` member. A sibling property that redefines a property of an `allOf` member is a validation error, because both definitions would apply.
+A schema that declares `properties` and `required` beside `allOf` generates the same model as the schema with those keywords in an extra `allOf` member. A sibling property that redefines a property of an `allOf` member behaves as it does in the explicit form: the generated type keeps the definition of the `allOf` member.
 
 ## Multipart clients
 

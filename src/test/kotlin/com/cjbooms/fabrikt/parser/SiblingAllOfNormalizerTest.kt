@@ -50,22 +50,6 @@ class SiblingAllOfNormalizerTest {
     }
 
     @Test
-    fun `sibling redefining an inherited property is left for validation to reject`() {
-        val root =
-            spec(
-                """
-                Parent: {type: object, properties: {a: {type: string}}}
-                Child:
-                  allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
-                  properties: {a: {type: integer}}
-                """.trimIndent(),
-            )
-
-        assertThat(SiblingAllOfNormalizer.normalize(root)).isFalse()
-        assertThat(root.schema("Child").has("properties")).isTrue()
-    }
-
-    @Test
     fun `sibling properties beside anyOf are not rewritten`() {
         val root = spec("Mixed: {allOf: [{type: object}], anyOf: [{type: object}], properties: {a: {type: string}}}")
 

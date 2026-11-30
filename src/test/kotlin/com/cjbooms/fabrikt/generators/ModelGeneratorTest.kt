@@ -854,6 +854,18 @@ class ModelGeneratorTest {
 
     @Test
     fun `sibling properties beside allOf generate the same models as an explicit allOf member`() {
+        assertSiblingMatchesExplicit(required = "mode", properties = "mode: {type: string}")
+    }
+
+    @Test
+    fun `sibling property redefining an allOf member property generates the same models as the explicit form`() {
+        assertSiblingMatchesExplicit(required = "name", properties = "name: {type: integer}")
+    }
+
+    private fun assertSiblingMatchesExplicit(
+        required: String,
+        properties: String,
+    ) {
         fun generate(child: String): Map<String, String> =
             ModelGenerator(
                 Packages("blah"),
@@ -875,8 +887,8 @@ class ModelGeneratorTest {
             generate(
                 """
                 allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
-                required: [mode]
-                properties: {mode: {type: string}}
+                required: [$required]
+                properties: {$properties}
                 """.trimIndent().prependIndent("      "),
             )
         val explicit =
@@ -885,33 +897,12 @@ class ModelGeneratorTest {
                 allOf:
                   - ${'$'}ref: '#/components/schemas/Parent'
                   - type: object
-                    required: [mode]
-                    properties: {mode: {type: string}}
+                    required: [$required]
+                    properties: {$properties}
                 """.trimIndent().prependIndent("      "),
             )
 
         assertThat(sibling).containsKey("Child").isEqualTo(explicit)
-    }
-
-    @Test
-    fun `sibling property redefining an inherited allOf property is rejected`() {
-        val spec =
-            """
-            openapi: 3.0.3
-            info: {title: t, version: '1'}
-            paths: {}
-            components:
-              schemas:
-                Parent: {type: object, properties: {name: {type: string}}}
-                Child:
-                  type: object
-                  allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
-                  properties: {name: {type: integer}}
-            """.trimIndent()
-
-        val exception = assertThrows<ParameterException> { SourceApi(spec) }
-
-        assertThat(exception.message).contains("'Child' schema contains an invalid combination of properties")
     }
 
     private fun assertExceptionWithMessage(
