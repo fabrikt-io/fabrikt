@@ -839,32 +839,63 @@ class ModelGeneratorTest {
         )
 
     @Test
-    fun `mixing oneOf with object type throws constructive error`() =
-        assertExceptionWithMessage(
-            "/badInput/ErrorMixingOneOfWithObject.yaml",
-            "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
-        )
-
-    @Test
-    fun `mixing anyOf with object type throws constructive error`() =
-        assertExceptionWithMessage(
-            "/badInput/ErrorMixingAnyOfWithObject.yaml",
-            "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
-        )
-
-    @Test
     fun `sibling properties beside allOf generate the same models as an explicit allOf member`() {
-        assertSiblingMatchesExplicit(required = "mode", properties = "mode: {type: string}")
+        assertSiblingMatchesExplicit(
+            sibling =
+                """
+                allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
+                required: [mode]
+                properties: {mode: {type: string}}
+                """,
+            explicit =
+                """
+                allOf:
+                  - ${'$'}ref: '#/components/schemas/Parent'
+                  - {type: object, required: [mode], properties: {mode: {type: string}}}
+                """,
+        )
     }
 
     @Test
     fun `sibling property redefining an allOf member property generates the same models as the explicit form`() {
-        assertSiblingMatchesExplicit(required = "name", properties = "name: {type: integer}")
+        assertSiblingMatchesExplicit(
+            sibling =
+                """
+                allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
+                required: [name]
+                properties: {name: {type: integer}}
+                """,
+            explicit =
+                """
+                allOf:
+                  - ${'$'}ref: '#/components/schemas/Parent'
+                  - {type: object, required: [name], properties: {name: {type: integer}}}
+                """,
+        )
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["oneOf", "anyOf"])
+    fun `sibling properties beside a union generate the same models as an outer allOf`(union: String) {
+        assertSiblingMatchesExplicit(
+            sibling =
+                """
+                required: [id]
+                properties: {id: {type: string}}
+                $union: [{${'$'}ref: '#/components/schemas/A'}, {${'$'}ref: '#/components/schemas/B'}]
+                """,
+            explicit =
+                """
+                allOf:
+                  - {type: object, required: [id], properties: {id: {type: string}}}
+                  - $union: [{${'$'}ref: '#/components/schemas/A'}, {${'$'}ref: '#/components/schemas/B'}]
+                """,
+        )
     }
 
     private fun assertSiblingMatchesExplicit(
-        required: String,
-        properties: String,
+        sibling: String,
+        explicit: String,
     ) {
         fun generate(child: String): Map<String, String> =
             ModelGenerator(
@@ -877,32 +908,37 @@ class ModelGeneratorTest {
                     components:
                       schemas:
                         Parent: {type: object, required: [name], properties: {name: {type: string}}}
+                        A: {type: object, required: [a], properties: {a: {type: string}}}
+                        B: {type: object, required: [b], properties: {b: {type: integer}}}
                         Child:
                           type: object
-                    """.trimIndent() + "\n" + child,
+                    """.trimIndent() + "\n" + child.trimIndent().prependIndent("      "),
                 ),
             ).generate().files.associate { it.name to it.toString() }
 
-        val sibling =
-            generate(
-                """
-                allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
-                required: [$required]
-                properties: {$properties}
-                """.trimIndent().prependIndent("      "),
-            )
-        val explicit =
-            generate(
-                """
-                allOf:
-                  - ${'$'}ref: '#/components/schemas/Parent'
-                  - type: object
-                    required: [$required]
-                    properties: {$properties}
-                """.trimIndent().prependIndent("      "),
-            )
+        val siblingModels = generate(sibling)
 
-        assertThat(sibling).containsKey("Child").isEqualTo(explicit)
+        assertThat(siblingModels).containsKey("Child").isEqualTo(generate(explicit))
+    }
+
+    @Test
+    fun `sibling properties beside a union of primitive variants are rejected`() {
+        val spec =
+            """
+            openapi: 3.0.3
+            info: {title: t, version: '1'}
+            paths: {}
+            components:
+              schemas:
+                Mixed:
+                  type: object
+                  properties: {id: {type: string}}
+                  oneOf: [{type: string}, {type: integer}]
+            """.trimIndent()
+
+        val exception = assertThrows<ParameterException> { SourceApi(spec) }
+
+        assertThat(exception.message).contains("'Mixed' schema contains an invalid combination of properties")
     }
 
     private fun assertExceptionWithMessage(

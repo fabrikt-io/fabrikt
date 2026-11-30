@@ -280,9 +280,9 @@ Below a parent with a discriminator, children share the parent's additional prop
 
 To override additional-properties handling globally across all generated models, register an `AdditionalPropertiesSerializer.Strategy` in your `SerializersModule` via `AdditionalPropertiesSerializer.module(customStrategy)`. Non-JSON formats fall back directly to declared property serialization without capturing extra keys.
 
-### 7. Declare `properties` and `required` beside `allOf`
+### 7. Declare `properties` and `required` beside `allOf`, `oneOf` or `anyOf`
 
-A schema that declares `properties` and `required` beside `allOf` generates the same model as the schema with those keywords in an extra `allOf` member. A sibling property that redefines a property of an `allOf` member behaves as it does in the explicit form: the generated type keeps the definition of the `allOf` member.
+A schema that declares `properties` and `required` beside `allOf` generates the same model as the schema with those keywords in an extra `allOf` member. Beside `oneOf` or `anyOf`, the same holds when every variant references an object schema. Other combinations, such as `oneOf` with primitive variants, remain validation errors. `additionalProperties`, `discriminator` and annotations stay on the outer schema. A sibling property that redefines a property of an `allOf` member behaves as it does in the explicit form: the generated type keeps the definition of the `allOf` member.
 
 ## Multipart clients
 

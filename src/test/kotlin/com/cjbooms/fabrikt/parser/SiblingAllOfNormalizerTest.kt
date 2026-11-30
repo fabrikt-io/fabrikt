@@ -55,4 +55,93 @@ class SiblingAllOfNormalizerTest {
 
         assertThat(SiblingAllOfNormalizer.normalize(root)).isFalse()
     }
+
+    @Test
+    fun `sibling properties beside oneOf and anyOf wrap the union in an outer allOf`() {
+        val root =
+            spec(
+                """
+                A: {type: object, properties: {a: {type: string}}}
+                B: {type: object, properties: {b: {type: string}}}
+                One:
+                  discriminator: {propertyName: a}
+                  required: [id]
+                  properties: {id: {type: string}}
+                  oneOf: [{${'$'}ref: '#/components/schemas/A'}, {${'$'}ref: '#/components/schemas/B'}]
+                Any:
+                  properties: {id: {type: string}}
+                  anyOf: [{${'$'}ref: '#/components/schemas/A'}, {${'$'}ref: '#/components/schemas/B'}]
+                """.trimIndent(),
+            )
+
+        assertThat(SiblingAllOfNormalizer.normalize(root)).isTrue()
+        val one = root.schema("One")
+        assertThat(one.has("oneOf")).isFalse()
+        assertThat(one.path("discriminator").path("propertyName").asText()).isEqualTo("a")
+        assertThat(
+            one
+                .path("allOf")
+                .get(0)
+                .path("required")
+                .get(0)
+                .asText(),
+        ).isEqualTo("id")
+        assertThat(
+            one
+                .path("allOf")
+                .get(0)
+                .path("properties")
+                .has("id"),
+        ).isTrue()
+        assertThat(one.path("allOf").get(1).path("oneOf")).hasSize(2)
+        assertThat(
+            root
+                .schema("Any")
+                .path("allOf")
+                .get(1)
+                .path("anyOf"),
+        ).hasSize(2)
+    }
+
+    @Test
+    fun `sibling properties beside a union of non-object variants stay rejected`() {
+        val root = spec("Mixed: {properties: {a: {type: string}}, oneOf: [{type: string}, {type: integer}]}")
+
+        assertThat(SiblingAllOfNormalizer.normalize(root)).isFalse()
+        assertThat(root.schema("Mixed").has("oneOf")).isTrue()
+    }
+
+    @Test
+    fun `allOf combined with a union is left to the composed oneOf normalizer`() {
+        val root =
+            spec(
+                """
+                A: {type: object, properties: {a: {type: string}}}
+                Mixed:
+                  allOf: [{${'$'}ref: '#/components/schemas/A'}]
+                  oneOf: [{${'$'}ref: '#/components/schemas/A'}]
+                  properties: {id: {type: string}}
+                """.trimIndent(),
+            )
+
+        assertThat(SiblingAllOfNormalizer.normalize(root)).isFalse()
+    }
+
+    @Test
+    fun `schema whose sub-path is referenced is not rewritten`() {
+        val root =
+            spec(
+                """
+                Base: {type: object, properties: {a: {type: string}}}
+                Child:
+                  allOf: [{${'$'}ref: '#/components/schemas/Base'}]
+                  properties: {x: {type: string}}
+                User:
+                  properties: {x: {${'$'}ref: '#/components/schemas/Child/properties/x'}}
+                """.trimIndent(),
+            )
+
+        assertThat(SiblingAllOfNormalizer.normalize(root)).isFalse()
+        assertThat(root.schema("Child").has("properties")).isTrue()
+    }
 }
