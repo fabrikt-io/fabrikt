@@ -280,10 +280,6 @@ Below a parent with a discriminator, children share the parent's additional prop
 
 To override additional-properties handling globally across all generated models, register an `AdditionalPropertiesSerializer.Strategy` in your `SerializersModule` via `AdditionalPropertiesSerializer.module(customStrategy)`. Non-JSON formats fall back directly to declared property serialization without capturing extra keys.
 
-### 7. Declare `properties` and `required` beside `allOf`, `oneOf` or `anyOf`
-
-A schema that declares `properties` and `required` beside `allOf` generates the same model as the schema with those keywords in an extra `allOf` member. Beside `oneOf` or `anyOf`, the same holds when every variant references an object schema. Other combinations, such as `oneOf` with primitive variants, remain validation errors. `additionalProperties`, `discriminator` and annotations stay on the outer schema. A sibling property that redefines a property of an `allOf` member behaves as it does in the explicit form: the generated type keeps the definition of the `allOf` member.
-
 ## Multipart clients
 
 For `OK_HTTP`, `OPEN_FEIGN` and `SPRING_HTTP_INTERFACE`, `multipart/form-data` JSON object and array parts are sent as `application/json`, including when this is inferred from the schema rather than explicitly declared in `encoding`. Optional null parts are omitted; binary arrays are sent as repeated parts with the original property name. JSON parts do not receive a filename. Unsupported JSON-part encodings, such as `application/xml`, produce a warning and fall back to JSON; this does not add XML serialization or general support for multipart `encoding` options.
