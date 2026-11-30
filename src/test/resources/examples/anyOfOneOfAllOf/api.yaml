@@ -288,3 +288,29 @@ components:
       anyOf:
         - $ref: '#/components/schemas/FirstAnyA'
         - $ref: '#/components/schemas/SecondAnyA'
+
+    ExplicitPropsWithOneOf:
+      type: object
+      allOf:
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+        - oneOf:
+            - $ref: '#/components/schemas/FirstOneB'
+            - $ref: '#/components/schemas/SecondOneB'
+
+    ExplicitPropsWithAnyOf:
+      type: object
+      allOf:
+        - type: object
+          required:
+            - id
+          properties:
+            id:
+              type: string
+        - anyOf:
+            - $ref: '#/components/schemas/FirstAnyA'
+            - $ref: '#/components/schemas/SecondAnyA'

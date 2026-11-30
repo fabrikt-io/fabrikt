@@ -209,3 +209,14 @@ components:
         mode:
           type: string
           enum: [direct, bulk]
+    SiblingExplicitChild:
+      type: object
+      allOf:
+        - $ref: '#/components/schemas/SiblingBase'
+        - type: object
+          required:
+            - mode
+          properties:
+            mode:
+              type: string
+              enum: [direct, bulk]
