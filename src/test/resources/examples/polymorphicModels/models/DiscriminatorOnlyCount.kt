@@ -1,4 +1,4 @@
-package examples.discriminatedOneOf.models
+package examples.polymorphicModels.models
 
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import kotlin.String
