@@ -941,6 +941,31 @@ class ModelGeneratorTest {
         assertThat(exception.message).contains("'Mixed' schema contains an invalid combination of properties")
     }
 
+    @Test
+    fun `sibling properties are rejected when another schema references a path inside the schema`() {
+        val spec =
+            """
+            openapi: 3.0.3
+            info: {title: t, version: '1'}
+            paths: {}
+            components:
+              schemas:
+                Parent: {type: object, properties: {name: {type: string}}}
+                Child:
+                  type: object
+                  allOf: [{${'$'}ref: '#/components/schemas/Parent'}]
+                  properties: {mode: {type: string}}
+                Holder:
+                  type: object
+                  properties:
+                    mode: {${'$'}ref: '#/components/schemas/Child/properties/mode'}
+            """.trimIndent()
+
+        val exception = assertThrows<ParameterException> { SourceApi(spec) }
+
+        assertThat(exception.message).contains("'Child' schema contains an invalid combination of properties")
+    }
+
     private fun assertExceptionWithMessage(
         path: String,
         expectedMessage: String,
