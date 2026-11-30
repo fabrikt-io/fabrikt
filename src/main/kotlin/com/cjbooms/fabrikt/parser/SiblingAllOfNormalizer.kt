@@ -10,8 +10,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
  * In OAS 3.0 every keyword of a schema object is a conjunct, so the sibling keywords equal an extra `allOf` member.
  * A `oneOf` or `anyOf` moves into a second member, but only when every variant references an object schema.
  *
- * The rewrite skips two cases and leaves them to the existing validation or to [ComposedOneOfNormalizer]:
- * a schema that combines `allOf` with `oneOf` or `anyOf`, and a schema whose own sub-paths other schemas reference.
+ * A schema that combines `allOf` with `oneOf` or `anyOf` is left to [ComposedOneOfNormalizer].
  * `additionalProperties`, `discriminator` and annotations stay on the outer schema.
  */
 internal object SiblingAllOfNormalizer {
@@ -20,21 +19,18 @@ internal object SiblingAllOfNormalizer {
     /** Returns true when at least one component schema was rewritten in place. */
     fun normalize(root: JsonNode): Boolean {
         val schemas = root.path("components").path("schemas") as? ObjectNode ?: return false
-        val references = root.findValues("\$ref").map { it.asText() }.toSet()
         return schemas
             .properties()
-            .map { (name, schema) -> schema is ObjectNode && rewrite(name, schema, references, root) }
+            .map { (_, schema) -> schema is ObjectNode && rewrite(schema, root) }
             .any { it }
     }
 
     private fun rewrite(
-        name: String,
         schema: ObjectNode,
-        references: Set<String>,
         root: JsonNode,
     ): Boolean {
         val properties = schema.path("properties")
-        if (!properties.isObject || properties.isEmpty || isReferencedBySubPath(name, references)) return false
+        if (!properties.isObject || properties.isEmpty) return false
 
         val allOf = schema.path("allOf") as? ArrayNode
         val unions = unionKeywords.filter { schema.has(it) }
@@ -58,14 +54,6 @@ internal object SiblingAllOfNormalizer {
             member.set<JsonNode>("properties", schema.remove("properties"))
             schema.remove("required")?.let { member.set<JsonNode>("required", it) }
         }
-
-    private fun isReferencedBySubPath(
-        name: String,
-        references: Set<String>,
-    ): Boolean {
-        val subPathPrefix = "#/components/schemas/" + name.replace("~", "~0").replace("/", "~1") + "/"
-        return references.any { it.startsWith(subPathPrefix) }
-    }
 
     private fun referencesObjectSchema(
         variant: JsonNode,

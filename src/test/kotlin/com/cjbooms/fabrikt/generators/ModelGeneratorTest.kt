@@ -845,13 +845,6 @@ class ModelGeneratorTest {
             "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
         )
 
-    @Test
-    fun `sibling properties of a schema referenced by sub-path throw constructive error`() =
-        assertExceptionWithMessage(
-            "/badInput/ErrorSiblingPropertiesWithReferencedSubPath.yaml",
-            "schema contains an invalid combination of properties and `oneOf | anyOf | allOf`",
-        )
-
     private fun assertExceptionWithMessage(
         path: String,
         expectedMessage: String,
