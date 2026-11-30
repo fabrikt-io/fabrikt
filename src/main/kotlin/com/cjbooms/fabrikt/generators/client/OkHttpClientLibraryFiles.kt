@@ -178,7 +178,7 @@ object OkHttpClientLibraryFiles {
                     .addParameter("key", String::class)
                     .addParameter(
                         "values",
-                        List::class.asTypeName().parameterizedBy(Any::class.asTypeName()).copy(nullable = true),
+                        Collection::class.asTypeName().parameterizedBy(Any::class.asTypeName()).copy(nullable = true),
                     ).addParameter(
                         ParameterSpec.builder("explode", Boolean::class).defaultValue("true").build(),
                     ).returns(httpUrlBuilder)

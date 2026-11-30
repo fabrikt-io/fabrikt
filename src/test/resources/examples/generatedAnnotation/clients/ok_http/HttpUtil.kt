@@ -17,7 +17,7 @@ import kotlin.ByteArray
 import kotlin.Pair
 import kotlin.String
 import kotlin.Suppress
-import kotlin.collections.List
+import kotlin.collections.Collection
 import kotlin.jvm.Throws
 
 @Suppress("unused")
@@ -53,7 +53,7 @@ public fun <T : Any> FormBody.Builder.formParam(
 )
 public fun HttpUrl.Builder.queryParam(
     key: String,
-    values: List<Any>?,
+    values: Collection<Any>?,
     explode: Boolean = true,
 ): HttpUrl.Builder {
     if (values != null) {

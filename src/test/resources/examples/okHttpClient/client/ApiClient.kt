@@ -19,6 +19,7 @@ import kotlin.Int
 import kotlin.String
 import kotlin.Suppress
 import kotlin.Unit
+import kotlin.collections.LinkedHashSet
 import kotlin.collections.List
 import kotlin.collections.Map
 import kotlin.jvm.Throws
@@ -33,6 +34,7 @@ public class ExamplePath1Client(
      * GET example path 1
      *
      * @param explodeListQueryParam
+     * @param uniqueListQueryParam
      * @param queryParam2
      * @param intListQueryParam
      * @param xJsonEncodedHeader Json Encoded header
@@ -41,6 +43,7 @@ public class ExamplePath1Client(
     @Throws(ApiException::class)
     public fun getExamplePath1(
         explodeListQueryParam: List<String>? = null,
+        uniqueListQueryParam: LinkedHashSet<String>? = null,
         queryParam2: Int? = null,
         intListQueryParam: List<Int>? = null,
         xJsonEncodedHeader: String? = null,
@@ -53,6 +56,7 @@ public class ExamplePath1Client(
                 .toHttpUrl()
                 .newBuilder()
                 .queryParam("explode_list_query_param", explodeListQueryParam, true)
+                .queryParam("unique_list_query_param", uniqueListQueryParam, true)
                 .queryParam("query_param2", queryParam2)
                 .queryParam("int_list_query_param", intListQueryParam, true)
                 .queryParam("enum_query_param", enumQueryParam)

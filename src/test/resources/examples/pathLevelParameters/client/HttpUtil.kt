@@ -6,7 +6,7 @@ import kotlin.ByteArray
 import kotlin.Pair
 import kotlin.String
 import kotlin.Suppress
-import kotlin.collections.List
+import kotlin.collections.Collection
 import kotlin.jvm.Throws
 import okhttp3.FormBody
 import okhttp3.Headers
@@ -34,7 +34,7 @@ public fun <T : Any> FormBody.Builder.formParam(key: String, `value`: T?): FormB
 @Suppress("unused")
 public fun HttpUrl.Builder.queryParam(
   key: String,
-  values: List<Any>?,
+  values: Collection<Any>?,
   explode: Boolean = true,
 ): HttpUrl.Builder {
   if (values != null) {
