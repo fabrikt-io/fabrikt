@@ -42,7 +42,7 @@ internal object OpenApiDocumentParser {
         return try {
             val normalized = YamlObjectMapper.instance.readTree(effectiveInput)
             val normalizedInput =
-                if (SiblingAllOfNormalizer.normalize(normalized) or ComposedOneOfNormalizer.normalize(normalized)) {
+                if (SchemaCompositionNormalizer.normalize(normalized)) {
                     YamlObjectMapper.instance.writeValueAsString(normalized)
                 } else {
                     effectiveInput
