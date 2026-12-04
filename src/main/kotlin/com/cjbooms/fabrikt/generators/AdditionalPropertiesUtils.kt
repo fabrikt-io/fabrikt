@@ -6,6 +6,9 @@ import com.cjbooms.fabrikt.generators.model.KotlinxAdditionalProperties
 import com.cjbooms.fabrikt.model.KotlinTypeInfo
 import com.cjbooms.fabrikt.model.PropertyInfo.AdditionalProperties
 import com.cjbooms.fabrikt.model.SerializationAnnotations
+import com.squareup.kotlinpoet.AnnotationSpec
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.ParameterSpec
@@ -16,6 +19,9 @@ import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.asTypeName
 
 internal object AdditionalPropertiesUtils {
+    private val jsonCreator = ClassName("com.fasterxml.jackson.annotation", "JsonCreator")
+    private val jsonAutoDetect = ClassName("com.fasterxml.jackson.annotation", "JsonAutoDetect")
+
     // A closed subtype gets no map, only a setter that rejects extra properties.
     fun AdditionalProperties.addAdditionalPropertiesToClass(
         property: PropertySpec.Builder,
@@ -36,7 +42,6 @@ internal object AdditionalPropertiesUtils {
             return
         }
         property.initializer(name)
-        serializationAnnotations.addIgnore(property)
         constructorBuilder.addParameter(ParameterSpec.builder(name, mapType).defaultValue("mutableMapOf()").build())
         if (sharesParentMap(classSettings)) {
             forwardToParent(property, classBuilder)
@@ -47,6 +52,45 @@ internal object AdditionalPropertiesUtils {
             classBuilder.addFunction(setter(valueType, modifiers, serializationAnnotations))
         }
         classBuilder.addProperty(property.build())
+    }
+
+    fun TypeSpec.Builder.addAdditionalPropertiesJsonCreator(
+        primary: FunSpec,
+        mapName: String,
+    ) {
+        if (primary.parameters.none { it.name == mapName }) return
+
+        // The public map accessor must not become a setterless Jackson property.
+        addAnnotation(
+            AnnotationSpec
+                .builder(jsonAutoDetect)
+                .addMember("getterVisibility = %T.Visibility.NONE", jsonAutoDetect)
+                .addMember("fieldVisibility = %T.Visibility.NONE", jsonAutoDetect)
+                .build(),
+        )
+        if (KModifier.SEALED in modifiers) return
+
+        val propertiesByName = propertySpecs.associateBy { it.name }
+        val creator =
+            FunSpec
+                .constructorBuilder()
+                .addModifiers(KModifier.PRIVATE)
+                .addAnnotation(AnnotationSpec.builder(jsonCreator).addMember("mode = %T.Mode.PROPERTIES", jsonCreator).build())
+                .callThisConstructor(
+                    primary.parameters.map { parameter ->
+                        if (parameter.name == mapName) CodeBlock.of("mutableMapOf()") else CodeBlock.of("%N", parameter.name)
+                    },
+                )
+        primary.parameters.filterNot { it.name == mapName }.forEach { parameter ->
+            val annotations =
+                propertiesByName[parameter.name]
+                    ?.annotations
+                    .orEmpty()
+                    .filter { it.useSiteTarget == AnnotationSpec.UseSiteTarget.PARAM }
+                    .map { it.toBuilder().useSiteTarget(null).build() }
+            creator.addParameter(parameter.toBuilder().addAnnotations(annotations).build())
+        }
+        addFunction(creator.build())
     }
 
     private fun AdditionalProperties.valueType(parameterizedType: TypeName): TypeName =

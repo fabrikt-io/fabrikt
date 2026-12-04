@@ -2,7 +2,7 @@ package examples.allOfParentOrder.models
 
 import com.fasterxml.jackson.`annotation`.JsonAnyGetter
 import com.fasterxml.jackson.`annotation`.JsonAnySetter
-import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonAutoDetect
 import com.fasterxml.jackson.`annotation`.JsonSubTypes
 import com.fasterxml.jackson.`annotation`.JsonTypeInfo
 import kotlin.Any
@@ -17,9 +17,12 @@ import kotlin.collections.MutableMap
   visible = true,
 )
 @JsonSubTypes(JsonSubTypes.Type(value = OrderChild::class, name = "child"),JsonSubTypes.Type(value = OrderSibling::class, name = "sibling"),JsonSubTypes.Type(value = OrderTypedChild::class, name = "typed"))
+@JsonAutoDetect(
+  getterVisibility = JsonAutoDetect.Visibility.NONE,
+  fieldVisibility = JsonAutoDetect.Visibility.NONE,
+)
 public sealed class OrderX(
   public open val id: String,
-  @get:JsonIgnore
   public open val properties: MutableMap<String, Any?> = mutableMapOf(),
 ) {
   public abstract val kind: String

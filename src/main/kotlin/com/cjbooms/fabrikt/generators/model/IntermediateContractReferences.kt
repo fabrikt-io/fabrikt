@@ -54,7 +54,8 @@ internal fun rewriteContractReferences(
                     funSpecs.clear()
                     addFunctions(
                         model.funSpecs.map { function ->
-                            if (function.annotations.none {
+                            if (!function.isConstructor &&
+                                function.annotations.none {
                                     (it.typeName as? ClassName)?.canonicalName in
                                         setOf(
                                             "com.fasterxml.jackson.annotation.JsonAnyGetter",
@@ -69,7 +70,7 @@ internal fun rewriteContractReferences(
                                     .apply {
                                         parameters.clear()
                                         addParameters(function.parameters.map { it.toBuilder(type = reference(it.type)).build() })
-                                        returns(reference(function.returnType))
+                                        if (!function.isConstructor) returns(reference(function.returnType))
                                     }.build()
                             }
                         },

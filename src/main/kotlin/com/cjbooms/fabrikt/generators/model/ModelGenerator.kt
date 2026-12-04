@@ -5,6 +5,7 @@ import com.cjbooms.fabrikt.cli.JacksonNullabilityMode
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
 import com.cjbooms.fabrikt.cli.SerializationLibrary
 import com.cjbooms.fabrikt.configurations.Packages
+import com.cjbooms.fabrikt.generators.AdditionalPropertiesUtils.addAdditionalPropertiesJsonCreator
 import com.cjbooms.fabrikt.generators.ClassSettings
 import com.cjbooms.fabrikt.generators.GeneratorUtils.addDeprecation
 import com.cjbooms.fabrikt.generators.GeneratorUtils.toClassName
@@ -1474,7 +1475,13 @@ class ModelGenerator(
             )
         }
         sortConstructorParameters(constructorBuilder, classType)
-        return classBuilder.primaryConstructor(constructorBuilder.build())
+        val primary = constructorBuilder.build()
+        if (MutableSettings.serializationLibrary.isJackson) {
+            filterIsInstance<PropertyInfo.AdditionalProperties>().firstOrNull { !it.closed }?.let {
+                classBuilder.addAdditionalPropertiesJsonCreator(primary, it.name)
+            }
+        }
+        return classBuilder.primaryConstructor(primary)
     }
 
     private fun sortConstructorParameters(

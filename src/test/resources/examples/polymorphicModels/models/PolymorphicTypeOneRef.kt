@@ -2,7 +2,8 @@ package examples.polymorphicModels.models
 
 import com.fasterxml.jackson.`annotation`.JsonAnyGetter
 import com.fasterxml.jackson.`annotation`.JsonAnySetter
-import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonAutoDetect
+import com.fasterxml.jackson.`annotation`.JsonCreator
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.NotNull
 import kotlin.Any
@@ -11,6 +12,10 @@ import kotlin.collections.List
 import kotlin.collections.Map
 import kotlin.collections.MutableMap
 
+@JsonAutoDetect(
+  getterVisibility = JsonAutoDetect.Visibility.NONE,
+  fieldVisibility = JsonAutoDetect.Visibility.NONE,
+)
 public data class PolymorphicTypeOneRef(
   @param:JsonProperty("first_name")
   @get:JsonProperty("first_name")
@@ -31,10 +36,18 @@ public data class PolymorphicTypeOneRef(
   @get:NotNull
   @param:JsonProperty("generation")
   override val generation: String = "PolymorphicTypeOne",
-  @get:JsonIgnore
   public val properties: MutableMap<String, Any?> = mutableMapOf(),
 ) : PolymorphicSuperType(generation = generation, firstName = firstName, lastName = lastName, pets = pets),
     PolymorphicType {
+  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  private constructor(
+    @JsonProperty("first_name") firstName: String,
+    @JsonProperty("last_name") lastName: String,
+    @JsonProperty("pets") pets: List<Pet>,
+    @JsonProperty("child_one_name") childOneName: String? = null,
+    @JsonProperty("generation") generation: String = "PolymorphicTypeOne",
+  ) : this(firstName, lastName, pets, childOneName, generation, mutableMapOf())
+
   @JsonAnyGetter
   public fun `get`(): Map<String, Any?> = properties
 

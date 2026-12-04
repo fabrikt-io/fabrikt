@@ -62,9 +62,9 @@ class KtorGitHubApiServerTest {
             assertEquals(
                 BulkEntityDetails(
                     entities = listOf(
-                        EntityDetails(id = "1", properties = mutableMapOf("entity1PropKey" to "entity1PropValue"))
+                        EntityDetails(id = "1", properties = mutableMapOf("properties" to mapOf("entity1PropKey" to "entity1PropValue")))
                     ),
-                    properties = mutableMapOf("propKey" to "propValue")
+                    properties = mutableMapOf("properties" to mapOf("propKey" to "propValue"))
                 ),
                 bodyCapturingSlot.captured
             )

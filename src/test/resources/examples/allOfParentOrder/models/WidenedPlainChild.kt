@@ -1,12 +1,17 @@
 package examples.allOfParentOrder.models
 
-import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonAutoDetect
+import com.fasterxml.jackson.`annotation`.JsonCreator
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.NotNull
 import kotlin.Any
 import kotlin.String
 import kotlin.collections.MutableMap
 
+@JsonAutoDetect(
+  getterVisibility = JsonAutoDetect.Visibility.NONE,
+  fieldVisibility = JsonAutoDetect.Visibility.NONE,
+)
 public data class WidenedPlainChild(
   @param:JsonProperty("id")
   @get:JsonProperty("id")
@@ -19,6 +24,12 @@ public data class WidenedPlainChild(
   @get:NotNull
   @param:JsonProperty("kind")
   override val kind: String = "plainSibling",
-  @get:JsonIgnore
   override val properties: MutableMap<String, Any?> = mutableMapOf(),
-) : WidenedParent(id, properties = properties)
+) : WidenedParent(id, properties = properties) {
+  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  private constructor(
+    @JsonProperty("id") id: String,
+    @JsonProperty("name") name: String? = null,
+    @JsonProperty("kind") kind: String = "plainSibling",
+  ) : this(id, name, kind, mutableMapOf())
+}

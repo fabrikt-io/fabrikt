@@ -2,7 +2,8 @@ package examples.polymorphicModels.models
 
 import com.fasterxml.jackson.`annotation`.JsonAnyGetter
 import com.fasterxml.jackson.`annotation`.JsonAnySetter
-import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonAutoDetect
+import com.fasterxml.jackson.`annotation`.JsonCreator
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.NotNull
 import kotlin.Int
@@ -11,6 +12,10 @@ import kotlin.collections.List
 import kotlin.collections.Map
 import kotlin.collections.MutableMap
 
+@JsonAutoDetect(
+  getterVisibility = JsonAutoDetect.Visibility.NONE,
+  fieldVisibility = JsonAutoDetect.Visibility.NONE,
+)
 public data class PolymorphicTypeTwoRef(
   @param:JsonProperty("first_name")
   @get:JsonProperty("first_name")
@@ -34,10 +39,19 @@ public data class PolymorphicTypeTwoRef(
   @get:NotNull
   @param:JsonProperty("generation")
   override val generation: String = "polymorphic_type_two",
-  @get:JsonIgnore
   public val properties: MutableMap<String, String?> = mutableMapOf(),
 ) : PolymorphicSuperType(generation = generation, firstName = firstName, lastName = lastName, pets = pets),
     PolymorphicType {
+  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  private constructor(
+    @JsonProperty("first_name") firstName: String,
+    @JsonProperty("last_name") lastName: String,
+    @JsonProperty("pets") pets: List<Pet>,
+    @JsonProperty("some_integer_propery") someIntegerPropery: Int? = null,
+    @JsonProperty("child_two_age") childTwoAge: Int? = null,
+    @JsonProperty("generation") generation: String = "polymorphic_type_two",
+  ) : this(firstName, lastName, pets, someIntegerPropery, childTwoAge, generation, mutableMapOf())
+
   @JsonAnyGetter
   public fun `get`(): Map<String, String?> = properties
 

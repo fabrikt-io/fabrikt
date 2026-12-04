@@ -2,7 +2,8 @@ package examples.mapExamples.models
 
 import com.fasterxml.jackson.`annotation`.JsonAnyGetter
 import com.fasterxml.jackson.`annotation`.JsonAnySetter
-import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonAutoDetect
+import com.fasterxml.jackson.`annotation`.JsonCreator
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.Valid
 import kotlin.Any
@@ -10,6 +11,10 @@ import kotlin.String
 import kotlin.collections.Map
 import kotlin.collections.MutableMap
 
+@JsonAutoDetect(
+  getterVisibility = JsonAutoDetect.Visibility.NONE,
+  fieldVisibility = JsonAutoDetect.Visibility.NONE,
+)
 public data class MapHolder(
   @param:JsonProperty("wild_card")
   @get:JsonProperty("wild_card")
@@ -60,9 +65,26 @@ public data class MapHolder(
   @get:JsonProperty("contains_polymorphic_map_reference")
   @get:Valid
   public val containsPolymorphicMapReference: ContainsReferenceToPolymorphicMap? = null,
-  @get:JsonIgnore
   public val properties: MutableMap<String, Map<String, ExternalObjectFour?>?> = mutableMapOf(),
 ) {
+  @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+  private constructor(
+    @JsonProperty("wild_card") wildCard: Map<String, Any?>? = null,
+    @JsonProperty("string_map") stringMap: Map<String, String?>? = null,
+    @JsonProperty("typed_object_map") typedObjectMap: Map<String, @Valid TypedObjectMapValue?>? = null,
+    @JsonProperty("typed_object_map_with_enum_value") typedObjectMapWithEnumValue: Map<String, @Valid TypedObjectMapWithEnumValueValue?>? = null,
+    @JsonProperty("object_map") objectMap: Map<String, Map<String, Any?>?>? = null,
+    @JsonProperty("inlined_string_map") inlinedStringMap: Map<String, String?>? = null,
+    @JsonProperty("inlined_object_map") inlinedObjectMap: Map<String, Map<String, Any?>?>? = null,
+    @JsonProperty("inlined_unknown_map") inlinedUnknownMap: Map<String, Any?>? = null,
+    @JsonProperty("inlined_typed_object_map") inlinedTypedObjectMap: Map<String, @Valid InlinedTypedObjectMapValue?>? = null,
+    @JsonProperty("complex_object_with_untyped_map") complexObjectWithUntypedMap: ComplexObjectWithUntypedMap? = null,
+    @JsonProperty("complex_object_with_typed_map") complexObjectWithTypedMap: ComplexObjectWithTypedMap? = null,
+    @JsonProperty("inlined_complex_object_with_untyped_map") inlinedComplexObjectWithUntypedMap: MapHolderInlinedComplexObjectWithUntypedMap? = null,
+    @JsonProperty("inlined_complex_object_with_typed_map") inlinedComplexObjectWithTypedMap: MapHolderInlinedComplexObjectWithTypedMap? = null,
+    @JsonProperty("contains_polymorphic_map_reference") containsPolymorphicMapReference: ContainsReferenceToPolymorphicMap? = null,
+  ) : this(wildCard, stringMap, typedObjectMap, typedObjectMapWithEnumValue, objectMap, inlinedStringMap, inlinedObjectMap, inlinedUnknownMap, inlinedTypedObjectMap, complexObjectWithUntypedMap, complexObjectWithTypedMap, inlinedComplexObjectWithUntypedMap, inlinedComplexObjectWithTypedMap, containsPolymorphicMapReference, mutableMapOf())
+
   @JsonAnyGetter
   public fun `get`(): Map<String, Map<String, ExternalObjectFour?>?> = properties
 
