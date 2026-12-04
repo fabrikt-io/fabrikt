@@ -645,6 +645,8 @@ Nested containers keep `@Valid` on the innermost element only (e.g.
 
 String array elements also receive `@Pattern` and `@Size` for their `pattern`, `minLength` and `maxLength` constraints, including in sets and nested lists. These annotations require the same compiler flag. Collection `minItems` and `maxItems` remain constraints on the collection itself.
 
+A `String` with `format: email` receives `@Email`. A map property receives `@Size` for its `minProperties` and `maxProperties`, and an array parameter receives `@Size` for its `minItems` and `maxItems`. A `propertyNames` schema adds `@Pattern` and `@Size` to the map key type, e.g. `Map<@Pattern(...) String, String?>`. Map key annotations require the same compiler flag.
+
 ## Contributing
 
 ### Building Locally

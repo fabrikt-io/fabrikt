@@ -82,6 +82,9 @@ abstract class AnnotationBasedControllerInterfaceGenerator(
     fun ParameterSpec.Builder.addValidationAnnotations(parameter: RequestParameter): ParameterSpec.Builder {
         if (parameter.minimum != null) this.maybeAddAnnotation(validationAnnotations.min(parameter.minimum.toLong()))
         if (parameter.maximum != null) this.maybeAddAnnotation(validationAnnotations.max(parameter.maximum.toLong()))
+        if (parameter.typeInfo == KotlinTypeInfo.Text && parameter.format == "email") {
+            this.maybeAddAnnotation(validationAnnotations.email())
+        }
         val hasLengthBounds = parameter.minLength != null || parameter.maxLength != null
         if (parameter.typeInfo == KotlinTypeInfo.Text && hasLengthBounds) {
             this.maybeAddAnnotation(
@@ -90,6 +93,9 @@ abstract class AnnotationBasedControllerInterfaceGenerator(
         }
         if (parameter.typeInfo == KotlinTypeInfo.Text && parameter.pattern != null) {
             this.maybeAddAnnotation(validationAnnotations.pattern(parameter.pattern))
+        }
+        if (parameter.typeInfo is KotlinTypeInfo.Array && (parameter.minItems != null || parameter.maxItems != null)) {
+            this.maybeAddAnnotation(validationAnnotations.size(parameter.minItems, parameter.maxItems))
         }
         if (parameter.typeInfo.isComplexType && !parameter.typeInfo.isContainer) {
             this.maybeAddAnnotation(validationAnnotations.parameterValid())

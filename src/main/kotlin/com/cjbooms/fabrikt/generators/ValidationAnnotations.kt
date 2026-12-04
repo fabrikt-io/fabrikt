@@ -1,6 +1,7 @@
 package com.cjbooms.fabrikt.generators
 
 import com.cjbooms.fabrikt.model.KotlinTypeInfo
+import com.cjbooms.fabrikt.model.StringConstraints
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
 
@@ -14,6 +15,8 @@ interface ValidationAnnotations {
     fun min(value: Long): AnnotationSpec?
 
     fun max(value: Long): AnnotationSpec?
+
+    fun email(): AnnotationSpec?
 
     fun pattern(pattern: String): AnnotationSpec?
 
@@ -41,15 +44,14 @@ interface ValidationAnnotations {
 
     fun containerElementAnnotations(elementInfo: KotlinTypeInfo): List<AnnotationSpec>
 
-    fun stringConstraints(
-        pattern: String?,
-        minLength: Int?,
-        maxLength: Int?,
-    ): List<AnnotationSpec> =
-        listOfNotNull(
+    fun stringConstraints(constraints: StringConstraints): List<AnnotationSpec> {
+        val (format, pattern, minLength, maxLength) = constraints
+        return listOfNotNull(
+            if (format == "email") email() else null,
             pattern?.let { this.pattern(it) },
             if (minLength != null || maxLength != null) size(minLength, maxLength) else null,
         )
+    }
 }
 
 abstract class PackageValidationAnnotations(
@@ -60,6 +62,7 @@ abstract class PackageValidationAnnotations(
     private val validClass = ClassName(packageName, "Valid")
     private val notNullClass = ClassName("$packageName.constraints", "NotNull")
     private val patternClass = ClassName("$packageName.constraints", "Pattern")
+    private val emailClass = ClassName("$packageName.constraints", "Email")
     private val sizeClass = ClassName("$packageName.constraints", "Size")
     private val decimalMinClass = ClassName("$packageName.constraints", "DecimalMin")
     private val decimalMaxClass = ClassName("$packageName.constraints", "DecimalMax")
@@ -104,6 +107,8 @@ abstract class PackageValidationAnnotations(
 
         return specBuilder.build()
     }
+
+    override fun email() = AnnotationSpec.builder(emailClass).build()
 
     override fun pattern(pattern: String) =
         AnnotationSpec
@@ -192,6 +197,8 @@ object NoValidationAnnotations : ValidationAnnotations {
         min: Int?,
         max: Int?,
     ): AnnotationSpec? = null
+
+    override fun email(): AnnotationSpec? = null
 
     override fun pattern(pattern: String): AnnotationSpec? = null
 

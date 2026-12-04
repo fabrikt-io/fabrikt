@@ -416,9 +416,7 @@ sealed class PropertyInfo {
     ) : PropertyInfo() {
         override val typeInfo: KotlinTypeInfo =
             KotlinTypeInfo.from(schema, oasKey, enclosingSchema, direction = direction)
-        val pattern: String? = schema.safeField(Schema::pattern)
-        val maxLength: Int? = schema.safeField(Schema::maxLength)
-        val minLength: Int? = schema.safeField(Schema::minLength)
+        val stringConstraints: StringConstraints = schema.stringConstraints
         val minimum: Number? = schema.safeField(Schema::minimum)
         val exclusiveMinimum: Boolean? = schema.safeField(Schema::isExclusiveMinimum)
         val maximum: Number? = schema.safeField(Schema::maximum)
