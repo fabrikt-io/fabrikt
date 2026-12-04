@@ -334,7 +334,7 @@ class SpringControllerInterfaceGenerator(
             PathParam -> SpringAnnotations.requestPathVariableBuilder()
             CookieParam -> SpringAnnotations.cookieValueBuilder()
         }.let {
-            it.addMember("value = %S", parameter.oasName)
+            it.addMember("value = %S", parameter.originalName)
             it.addMember("required = %L", parameter.isRequired)
 
             if (parameter.defaultValue != null) {
