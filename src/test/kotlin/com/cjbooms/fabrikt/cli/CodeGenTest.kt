@@ -159,6 +159,42 @@ class CodeGenTest {
     }
 
     @ParameterizedTest
+    @EnumSource(value = ClientCodeGenTargetType::class, names = ["KTOR", "SPRING_HTTP_INTERFACE"])
+    fun `client support files respect the configured source path`(
+        target: ClientCodeGenTargetType,
+        @TempDir directory: Path,
+    ) {
+        val spec = directory.resolve("api.yaml")
+        Files.writeString(spec, readTextResource("/examples/multipartJson/api.yaml"))
+        CodeGen.main(
+            arrayOf(
+                "--base-package",
+                "com.example",
+                "--api-file",
+                spec.toString(),
+                "--output-directory",
+                directory.toString(),
+                "--src-path",
+                ".",
+                "--targets",
+                "CLIENT",
+                "--http-client-target",
+                target.name,
+            ),
+        )
+
+        assertThat(directory.resolve("com/example/client/JsonClient.kt")).exists()
+        val helpers =
+            if (target == ClientCodeGenTargetType.KTOR) {
+                listOf("KtorApiModels.kt", "KtorApiConfiguration.kt")
+            } else {
+                listOf("JsonPart.kt")
+            }
+        helpers.forEach { assertThat(directory.resolve("com/example/client/$it")).exists() }
+        assertThat(directory.resolve("src/main/kotlin")).doesNotExist()
+    }
+
+    @ParameterizedTest
     @EnumSource(DependenciesGenerationMode::class)
     fun `dependencies file is generated based on dependencies generation mode`(
         generationMode: DependenciesGenerationMode,
