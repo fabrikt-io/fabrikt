@@ -230,7 +230,8 @@ class CodeGenArgs {
     @Parameter(
         names = ["--custom-type-mapping"],
         description =
-            "Map an OpenAPI type and format to a Kotlin type. Use type:format=KotlinFqcn and optionally add " +
+            "Map an OpenAPI type and format to a Kotlin type. Use type:format=KotlinFqcn. " +
+                "For a schema without a format, use type:=KotlinFqcn. Optionally add " +
                 ";kotlinx=SerializerFqcn for kotlinx.serialization.",
         converter = CustomTypeMappingConverter::class,
     )

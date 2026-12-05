@@ -13,7 +13,7 @@ data class CustomTypeMapping(
     companion object {
         private val customTypeMappingPattern =
             Regex(
-                """^(?!.*\s)(?<openApiType>[^:]+):(?<format>[^=]+)=(?<kotlinType>[^;]+)(?:;kotlinx=(?<kotlinxSerializer>.+))?$""",
+                """^(?!.*\s)(?<openApiType>[^:]+):(?<format>[^=]*)=(?<kotlinType>[^;]+)(?:;kotlinx=(?<kotlinxSerializer>.+))?$""",
             )
 
         fun parse(value: String): CustomTypeMapping {

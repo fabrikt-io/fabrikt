@@ -175,4 +175,30 @@ class CodeGenTest {
         assertThatGenerated(tempDir.resolve("dependencies").readText())
             .isEqualTo("/examples/dependencies$testCaseSuffix/dependencies")
     }
+
+    @Test
+    fun `a custom mapping with an empty format matches only unformatted numbers`(
+        @TempDir directory: Path,
+    ) {
+        val spec = directory.resolve("api.yaml")
+        Files.writeString(spec, readTextResource("/examples/primitiveTypes/api.yaml"))
+        CodeGen.main(
+            arrayOf(
+                "--base-package",
+                "com.example",
+                "--api-file",
+                spec.toString(),
+                "--output-directory",
+                directory.toString(),
+                "--targets",
+                "HTTP_MODELS",
+                "--custom-type-mapping",
+                "number:=kotlin.Float,number:float=kotlin.Double",
+            ),
+        )
+
+        assertThat(directory.resolve("src/main/kotlin/com/example/models/Content.kt").readText())
+            .contains("val number: Float?", "val numberFloat: Double?", "val numberDouble: Double?")
+            .doesNotContain("BigDecimal")
+    }
 }
