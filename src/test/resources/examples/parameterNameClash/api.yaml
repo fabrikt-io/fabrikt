@@ -16,11 +16,13 @@ paths:
           description: Identifier, percent-encoded (%3D is '=')
           schema:
             type: string
+            maxLength: 36
         - in: query
           name: b
           required: true
           schema:
             type: string
+            maxLength: 36
       responses:
         '204':
           description: example

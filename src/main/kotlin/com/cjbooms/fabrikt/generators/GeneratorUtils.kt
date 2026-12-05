@@ -413,6 +413,8 @@ object GeneratorUtils {
                         typeInfo = p.typeInfo,
                         minimum = p.minimum,
                         maximum = p.maximum,
+                        minLength = p.minLength,
+                        maxLength = p.maxLength,
                         pattern = p.pattern,
                         explode = p.explode,
                         defaultValue = p.defaultValue,

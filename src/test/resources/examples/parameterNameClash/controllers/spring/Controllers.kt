@@ -11,6 +11,7 @@ import org.springframework.web.bind.`annotation`.RequestMapping
 import org.springframework.web.bind.`annotation`.RequestMethod
 import org.springframework.web.bind.`annotation`.RequestParam
 import javax.validation.Valid
+import javax.validation.constraints.Size
 import kotlin.String
 import kotlin.Unit
 
@@ -32,8 +33,8 @@ public interface ExampleController {
         method = [RequestMethod.GET],
     )
     public fun getById(
-        @PathVariable(value = "pathB", required = true) pathB: String,
-        @RequestParam(value = "queryB", required = true) queryB: String,
+        @Size(max = 36) @PathVariable(value = "b", required = true) pathB: String,
+        @Size(max = 36) @RequestParam(value = "b", required = true) queryB: String,
     ): ResponseEntity<Unit>
 
     /**
@@ -50,6 +51,6 @@ public interface ExampleController {
     )
     public fun post(
         @RequestBody @Valid bodySomeObject: SomeObject?,
-        @RequestParam(value = "querySomeObject", required = true) querySomeObject: String,
+        @RequestParam(value = "someObject", required = true) querySomeObject: String,
     ): ResponseEntity<Unit>
 }
