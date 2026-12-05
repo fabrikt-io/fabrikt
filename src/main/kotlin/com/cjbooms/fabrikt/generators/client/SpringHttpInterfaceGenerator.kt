@@ -47,6 +47,7 @@ import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.NameAllocator
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.TypeName
@@ -207,7 +208,16 @@ class SpringHttpInterfaceGenerator(
                                 .build(),
                         )
                 },
-            ).addParameter(
+            ).apply {
+                if (ClientCodeGenOptionType.SPRING_URI_BUILDER_FACTORY in options) {
+                    val names = NameAllocator()
+                    this.parameters.forEach { names.newName(it.name) }
+                    addParameter(
+                        names.newName("uriBuilderFactory"),
+                        ClassName("org.springframework.web.util", "UriBuilderFactory"),
+                    )
+                }
+            }.addParameter(
                 ParameterSpec
                     .builder(
                         ADDITIONAL_HEADERS_PARAMETER_NAME,

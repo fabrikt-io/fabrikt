@@ -16,14 +16,30 @@ import com.cjbooms.fabrikt.util.Linter
 import com.cjbooms.fabrikt.util.ModelNameRegistry
 import com.cjbooms.fabrikt.util.ResourceHelper.readTextResource
 import com.squareup.kotlinpoet.FileSpec
+import com.sun.net.httpserver.HttpServer
 import org.assertj.core.api.Assertions.assertThat
+import org.jetbrains.kotlin.cli.common.ExitCode
+import org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
+import org.springframework.web.client.RestClient
+import org.springframework.web.client.support.RestClientAdapter
+import org.springframework.web.service.invoker.HttpServiceProxyFactory
+import org.springframework.web.util.DefaultUriBuilderFactory
+import org.springframework.web.util.UriBuilderFactory
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.PrintStream
+import java.net.InetSocketAddress
+import java.net.URLClassLoader
+import java.nio.file.Path
 import java.util.stream.Stream
+import kotlin.io.path.writeText
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class SpringHttpInterfaceGeneratorTest {
@@ -141,6 +157,93 @@ class SpringHttpInterfaceGeneratorTest {
 
         assertThat(clientCode).contains("import examples.inlineResponseObject.models.WidgetResponse")
         assertThat(clientCode).contains("): WidgetResponse")
+    }
+
+    @Test
+    fun `URI builder factory changes the destination while retaining path and query parameters`(
+        @TempDir directory: Path,
+    ) {
+        val api =
+            SourceApi(
+                """
+                openapi: 3.0.3
+                info: { title: Items, version: '1' }
+                paths:
+                  /items/{id}:
+                    get:
+                      operationId: getItem
+                      parameters:
+                        - { name: id, in: path, required: true, schema: { type: string } }
+                        - { name: uriBuilderFactory, in: query, required: true, schema: { type: string } }
+                      responses:
+                        '200':
+                          description: Item
+                          content:
+                            text/plain:
+                              schema: { type: string }
+                """.trimIndent(),
+            )
+        val clientSource =
+            SpringHttpInterfaceGenerator(Packages("examples.dynamicBaseUrl"), api)
+                .generate(setOf(ClientCodeGenOptionType.SPRING_URI_BUILDER_FACTORY))
+                .files
+                .single()
+        val source = directory.resolve("ItemsClient.kt").apply { writeText(clientSource.toString()) }
+        val output = directory.resolve("classes")
+        val classpath =
+            listOf(Unit::class.java, UriBuilderFactory::class.java).joinToString(File.pathSeparator) {
+                Path
+                    .of(
+                        it.protectionDomain.codeSource.location
+                            .toURI(),
+                    ).toString()
+            }
+        val diagnostics = ByteArrayOutputStream()
+        val result =
+            K2JVMCompiler().exec(
+                PrintStream(diagnostics),
+                "-no-stdlib",
+                "-no-reflect",
+                "-jvm-target",
+                "17",
+                "-classpath",
+                classpath,
+                "-d",
+                output.toString(),
+                source.toString(),
+            )
+        assertThat(result).withFailMessage(diagnostics.toString()).isEqualTo(ExitCode.OK)
+
+        URLClassLoader(arrayOf(output.toUri().toURL()), javaClass.classLoader).use { loader ->
+            val type = loader.loadClass("examples.dynamicBaseUrl.client.ItemsClient")
+            val proxy = HttpServiceProxyFactory.builderFor(RestClientAdapter.create(RestClient.create())).build().createClient(type)
+            val getItem =
+                type.getMethod(
+                    "getItem",
+                    String::class.java,
+                    String::class.java,
+                    UriBuilderFactory::class.java,
+                    Map::class.java,
+                    Map::class.java,
+                )
+            for (backend in listOf("first", "second")) {
+                val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+                server.createContext("/backend/items/item-1") { exchange ->
+                    val response = "$backend ${exchange.requestURI}".toByteArray()
+                    exchange.responseHeaders.set("Content-Type", "text/plain")
+                    exchange.sendResponseHeaders(200, response.size.toLong())
+                    exchange.responseBody.use { it.write(response) }
+                }
+                server.start()
+                try {
+                    val uriFactory = DefaultUriBuilderFactory("http://127.0.0.1:${server.address.port}/backend")
+                    val response = getItem.invoke(proxy, "item-1", "query", uriFactory, emptyMap<String, Any>(), emptyMap<String, Any>())
+                    assertThat(response).isEqualTo("$backend /backend/items/item-1?uriBuilderFactory=query")
+                } finally {
+                    server.stop(0)
+                }
+            }
+        }
     }
 
     private fun runTestCase(
