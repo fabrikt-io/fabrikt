@@ -8,9 +8,9 @@ import com.squareup.kotlinpoet.asClassName
 import com.squareup.kotlinpoet.asTypeName
 
 object TypeFactory {
-    fun createMapOfMapsStringToStringAny() =
+    fun createMapOfMapsStringToStringAny(keyType: TypeName = String::class.asTypeName()) =
         Map::class.asClassName().parameterizedBy(
-            String::class.asTypeName(),
+            keyType,
             Map::class
                 .asTypeName()
                 .parameterizedBy(
@@ -36,11 +36,13 @@ object TypeFactory {
             type.maybeMakeMapValueNullable(),
         )
 
-    fun createMapOfStringToType(type: TypeName) =
-        Map::class.asClassName().parameterizedBy(
-            String::class.asTypeName(),
-            type.maybeMakeMapValueNullable(),
-        )
+    fun createMapOfStringToType(
+        type: TypeName,
+        keyType: TypeName = String::class.asTypeName(),
+    ) = Map::class.asClassName().parameterizedBy(
+        keyType,
+        type.maybeMakeMapValueNullable(),
+    )
 
     fun createMapOfStringToNonNullType(type: TypeName) =
         Map::class.asClassName().parameterizedBy(

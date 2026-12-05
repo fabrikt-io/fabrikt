@@ -25,6 +25,7 @@ public data class Profile(
   @param:JsonProperty("petsByName")
   @get:JsonProperty("petsByName")
   @get:NotNull
+  @get:Size(min = 1)
   override val petsByName: Map<String, @Valid Pet?>,
   @param:JsonProperty("optionalPet")
   @get:JsonProperty("optionalPet")

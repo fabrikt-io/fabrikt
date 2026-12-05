@@ -73,6 +73,29 @@ paths:
       responses:
         "204":
           description: No Content
+  /contacts:
+    get:
+      operationId: getContacts
+      summary: Accepts parameters with the same constraints as Contact
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema:
+            type: string
+            format: email
+        - name: tags
+          in: query
+          required: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 2
+            items:
+              type: string
+      responses:
+        "204":
+          description: No Content
   /contributors/{id}:
     get:
       operationId: getContributor
@@ -135,3 +158,22 @@ components:
         literal:
           type: string
           pattern: '^\$[0-9]+[$]$'
+    Contact:
+      type: object
+      required: [email, labels]
+      properties:
+        email:
+          type: string
+          format: email
+        labels:
+          type: object
+          minProperties: 1
+          maxProperties: 2
+          propertyNames:
+            $ref: "#/components/schemas/LabelKey"
+          additionalProperties:
+            type: string
+    LabelKey:
+      type: string
+      pattern: '^[a-z]+$'
+      maxLength: 5

@@ -26,6 +26,7 @@ public data class ExtendedCatProfile(
   @param:JsonProperty("petsByName")
   @get:JsonProperty("petsByName")
   @get:NotNull
+  @get:Size(min = 1)
   override val petsByName: Map<String, @Valid Cat?>,
   @param:JsonProperty("optionalPet")
   @get:JsonProperty("optionalPet")
