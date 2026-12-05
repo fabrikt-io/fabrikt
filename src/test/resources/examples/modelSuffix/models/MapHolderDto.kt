@@ -3,6 +3,7 @@ package examples.modelSuffix.models
 import com.fasterxml.jackson.`annotation`.JsonAnyGetter
 import com.fasterxml.jackson.`annotation`.JsonAnySetter
 import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonIgnoreProperties
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.Valid
 import kotlin.Any
@@ -10,6 +11,7 @@ import kotlin.String
 import kotlin.collections.Map
 import kotlin.collections.MutableMap
 
+@JsonIgnoreProperties("__properties__")
 public data class MapHolderDto(
   @param:JsonProperty("wild_card")
   @get:JsonProperty("wild_card")
@@ -54,6 +56,7 @@ public data class MapHolderDto(
   public val inlinedComplexObjectWithTypedMap:
       MapHolderDtoInlinedComplexObjectWithTypedMapDto? = null,
   @get:JsonIgnore
+  @param:JsonProperty("__properties__")
   public val properties: MutableMap<String, Map<String, ExternalObjectFourDto?>?> = mutableMapOf(),
 ) {
   @JsonAnyGetter
