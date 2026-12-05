@@ -1,6 +1,7 @@
 package com.cjbooms.fabrikt.parser
 
 import com.cjbooms.fabrikt.model.SchemaSemantics
+import com.cjbooms.fabrikt.model.StringConstraints
 import java.util.concurrent.ConcurrentHashMap
 
 internal class GeneratorSchemaDocument(
@@ -32,8 +33,14 @@ internal class GeneratorSchemaDocument(
             declaredType =
                 nonNullTypes.singleOrNull()?.takeIf { it is SourceSchemaType.Recognised }?.value,
             isNullable = if (SourceSchemaType.NULL in declaredTypes) true else null,
+            propertyNameConstraints = (resolve(schema) as? GeneratorObjectSchema)?.propertyNames?.let(::stringConstraints),
         )
     }
+
+    private fun stringConstraints(schema: GeneratorSchema): StringConstraints? =
+        (resolve(schema) as? GeneratorObjectSchema)?.let {
+            StringConstraints(it.metadata.format, it.constraints.pattern, it.constraints.minLength, it.constraints.maxLength)
+        }
 
     private fun sourceSchemaAt(location: String): SourceSchema? =
         sourceSchemasByLocation[location]

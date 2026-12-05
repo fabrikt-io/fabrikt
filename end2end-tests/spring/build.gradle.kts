@@ -64,6 +64,7 @@ tasks {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
             javaParameters.set(true)
+            freeCompilerArgs.add("-Xemit-jvm-type-annotations")
         }
         dependsOn(generateCode)
     }

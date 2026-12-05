@@ -336,8 +336,8 @@ object PropertyUtils {
      *   maxItems               - Supported
      *   minItems               - Supported
      *   uniqueItems            - Not Supported. No equivalent javax validation. We could add our own as a
-     *   maxProperties          - Not Supported. No equivalent javax validation. We could add our own as a
-     *   minProperties          - Not Supported. No equivalent javax validation. We could add our own as a
+     *   maxProperties          - Supported
+     *   minProperties          - Supported
      *   enum                   - Not currently supported. Possible to do as a regex maybe.
      */
     private fun PropertySpec.Builder.addValidationAnnotations(
@@ -349,7 +349,7 @@ object PropertyUtils {
         when (info) {
             is PropertyInfo.Field -> {
                 if (info.typeInfo == KotlinTypeInfo.Text) {
-                    validationAnnotations.stringConstraints(info.pattern, info.minLength, info.maxLength).forEach {
+                    validationAnnotations.stringConstraints(info.stringConstraints).forEach {
                         addAnnotation(it.toBuilder().useSiteTarget(AnnotationSpec.UseSiteTarget.GET).build())
                     }
                 }
@@ -367,18 +367,11 @@ object PropertyUtils {
                 }
             }
 
-            is PropertyInfo.CollectionValidation -> {
-                // Size Restrictions for collections
-                val (minCollLen, maxCollLen) = Pair(info.minItems, info.maxItems)
-                if (minCollLen != null || maxCollLen != null) {
-                    maybeAddAnnotation(
-                        validationAnnotations.lengthRestriction(
-                            minCollLen,
-                            maxCollLen,
-                        ),
-                    )
-                }
-            }
+            is PropertyInfo.CollectionValidation ->
+                maybeAddSizeRestriction(validationAnnotations, info.minItems, info.maxItems)
+
+            is PropertyInfo.MapField ->
+                maybeAddSizeRestriction(validationAnnotations, info.schema.minProperties, info.schema.maxProperties)
 
             else -> {}
         }
@@ -394,6 +387,14 @@ object PropertyUtils {
                 }
             }
         }
+    }
+
+    private fun PropertySpec.Builder.maybeAddSizeRestriction(
+        validationAnnotations: ValidationAnnotations,
+        min: Int?,
+        max: Int?,
+    ) {
+        if (min != null || max != null) maybeAddAnnotation(validationAnnotations.lengthRestriction(min, max))
     }
 
     private fun PropertySpec.Builder.maybeAddAnnotation(annotationSpec: AnnotationSpec?) =
