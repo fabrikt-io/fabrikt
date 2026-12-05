@@ -190,7 +190,7 @@ sealed class KotlinTypeInfo(
             MutableSettings.customTypeMappings
                 .find {
                     it.openApiType.equals(schema.type, ignoreCase = true) &&
-                        it.format.equals(schema.format, ignoreCase = true)
+                        it.format.ifEmpty { null }.equals(schema.format, ignoreCase = true)
                 }?.let { return Custom(it.kotlinType, it.kotlinxSerializer, it.openApiType.equals("object", ignoreCase = true)) }
             if (schema.hasMultipleNonNullTypes) {
                 val fallbackType =
