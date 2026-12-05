@@ -1,11 +1,13 @@
 package examples.allOfParentOrder.models
 
 import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonIgnoreProperties
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.NotNull
 import kotlin.String
 import kotlin.collections.MutableMap
 
+@JsonIgnoreProperties("__properties__")
 public data class TypedPlainChild(
   @param:JsonProperty("id")
   @get:JsonProperty("id")
@@ -19,5 +21,6 @@ public data class TypedPlainChild(
   @param:JsonProperty("kind")
   override val kind: String = "plainChild",
   @get:JsonIgnore
+  @param:JsonProperty("__properties__")
   override val properties: MutableMap<String, String?> = mutableMapOf(),
 ) : TypedParent(id, properties = properties)

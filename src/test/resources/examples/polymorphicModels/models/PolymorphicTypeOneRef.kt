@@ -3,6 +3,7 @@ package examples.polymorphicModels.models
 import com.fasterxml.jackson.`annotation`.JsonAnyGetter
 import com.fasterxml.jackson.`annotation`.JsonAnySetter
 import com.fasterxml.jackson.`annotation`.JsonIgnore
+import com.fasterxml.jackson.`annotation`.JsonIgnoreProperties
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.NotNull
 import kotlin.Any
@@ -11,6 +12,7 @@ import kotlin.collections.List
 import kotlin.collections.Map
 import kotlin.collections.MutableMap
 
+@JsonIgnoreProperties("__properties__")
 public data class PolymorphicTypeOneRef(
   @param:JsonProperty("first_name")
   @get:JsonProperty("first_name")
@@ -32,6 +34,7 @@ public data class PolymorphicTypeOneRef(
   @param:JsonProperty("generation")
   override val generation: String = "PolymorphicTypeOne",
   @get:JsonIgnore
+  @param:JsonProperty("__properties__")
   public val properties: MutableMap<String, Any?> = mutableMapOf(),
 ) : PolymorphicSuperType(generation = generation, firstName = firstName, lastName = lastName, pets = pets),
     PolymorphicType {

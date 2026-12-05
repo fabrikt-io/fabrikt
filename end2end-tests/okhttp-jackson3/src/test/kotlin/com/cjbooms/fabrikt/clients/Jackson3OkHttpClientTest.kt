@@ -73,16 +73,16 @@ class Jackson3OkHttpClientTest {
     @Test
     fun `subtypes share the parent's additional properties map and closed subtypes stay strict`() {
         val mapper = this.mapper.rebuild().enable(tools.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build()
-        val json = """{"id":"1","kind":"child","label":"Alice","extra":null,"nested":{"items":[1,true]}}"""
+        val json = """{"id":"1","kind":"child","label":"Alice","extra":null,"nested":{"items":[1,true]},"properties":{"x":"y"}}"""
         val child = mapper.readValue(json, com.example.inheritedadditionalproperties.models.OrderX::class.java)
             as com.example.inheritedadditionalproperties.models.OrderChild
-        assertThat(child.properties).containsKey("extra").containsKey("nested").doesNotContainKey("label")
+        assertThat(child.properties).containsKey("extra").containsKey("nested").containsEntry("properties", mapOf("x" to "y")).doesNotContainKey("label")
         assertThat(mapper.readTree(mapper.writeValueAsString(child.copy()))).isEqualTo(mapper.readTree(json))
 
-        val typedJson = """{"id":"2","kind":"typed","label":"Bob","extra":"retained"}"""
+        val typedJson = """{"id":"2","kind":"typed","label":"Bob","extra":"retained","properties":"kept"}"""
         val typed = mapper.readValue(typedJson, com.example.inheritedadditionalproperties.models.OrderX::class.java)
             as com.example.inheritedadditionalproperties.models.OrderTypedChild
-        assertThat(typed.properties).containsEntry("extra", "retained")
+        assertThat(typed.properties).containsEntry("extra", "retained").containsEntry("properties", "kept")
         assertThat(mapper.readTree(mapper.writeValueAsString(typed.copy()))).isEqualTo(mapper.readTree(typedJson))
         assertThatThrownBy {
             mapper.readValue(
@@ -90,6 +90,10 @@ class Jackson3OkHttpClientTest {
                 com.example.inheritedadditionalproperties.models.OrderX::class.java,
             )
         }.isInstanceOf(tools.jackson.databind.exc.UnrecognizedPropertyException::class.java)
+
+        val bareChild = mapper.readValue("""{"id":"4","kind":"child","label":"Eve"}""", com.example.inheritedadditionalproperties.models.OrderX::class.java)
+            as com.example.inheritedadditionalproperties.models.OrderChild
+        assertThat(bareChild.properties).isEmpty()
     }
 
 }

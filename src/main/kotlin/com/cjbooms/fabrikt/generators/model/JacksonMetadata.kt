@@ -60,6 +60,7 @@ object JacksonMetadata {
     private val JSON_ANY_SETTER = ClassName("com.fasterxml.jackson.annotation", "JsonAnySetter")
     private val JSON_ANY_GETTER = ClassName("com.fasterxml.jackson.annotation", "JsonAnyGetter")
     private val JSON_IGNORE = ClassName("com.fasterxml.jackson.annotation", "JsonIgnore")
+    private val JSON_IGNORE_PROPERTIES = ClassName("com.fasterxml.jackson.annotation", "JsonIgnoreProperties")
     private val JSON_INCLUDE_CLASS = ClassName("com.fasterxml.jackson.annotation", "JsonInclude")
     private val JSON_ENUM_DEFAULT_VALUE_CLASS = ClassName("com.fasterxml.jackson.annotation", "JsonEnumDefaultValue")
 
@@ -98,6 +99,21 @@ object JacksonMetadata {
         .build()
 
     val anySetter = AnnotationSpec.builder(JSON_ANY_SETTER).build()
+
+    // Jackson binds a JSON key to a creator parameter of the same name. The map parameter gets a name that
+    // payloads do not use, and the class ignores that name, so every unknown key reaches the any-setter.
+    private const val ADDITIONAL_PROPERTIES_PARAMETER_NAME = "__properties__"
+    val additionalPropertiesParameterName =
+        AnnotationSpec
+            .builder(JSON_PROPERTY_CLASS)
+            .useSiteTarget(AnnotationSpec.UseSiteTarget.PARAM)
+            .addMember("%S", ADDITIONAL_PROPERTIES_PARAMETER_NAME)
+            .build()
+    val ignoreAdditionalPropertiesParameter =
+        AnnotationSpec
+            .builder(JSON_IGNORE_PROPERTIES)
+            .addMember("%S", ADDITIONAL_PROPERTIES_PARAMETER_NAME)
+            .build()
     val disabledAnySetter = AnnotationSpec.builder(JSON_ANY_SETTER).addMember("enabled = false").build()
     val anyGetter = AnnotationSpec.builder(JSON_ANY_GETTER).build()
     val ignore =

@@ -11,18 +11,35 @@ class MapTest {
     private val writer = objectMapper.writerWithDefaultPrettyPrinter()
 
     @Test
+    fun `a JSON key named properties goes to the additional properties map`() {
+        val json = """{"text":"t","code":1,"properties":{"x":"y"},"other":1}"""
+        val result = objectMapper.readValue(json, ComplexObjectWithUntypedMap::class.java)
+        assertThat(result.properties).containsEntry("properties", mapOf("x" to "y")).containsEntry("other", 1).hasSize(2)
+        assertThat(objectMapper.readTree(objectMapper.writeValueAsString(result))).isEqualTo(objectMapper.readTree(json))
+
+        val stringValued = objectMapper.readValue("""{"text":"t","properties":"p"}""", ComplexObjectWithUntypedMap::class.java)
+        assertThat(stringValued.properties).containsExactly(org.assertj.core.api.Assertions.entry("properties", "p"))
+
+        val nullValued = objectMapper.readValue("""{"text":"t","properties":null}""", ComplexObjectWithUntypedMap::class.java)
+        assertThat(nullValued.properties).containsExactly(org.assertj.core.api.Assertions.entry("properties", null))
+
+        val bare = objectMapper.readValue("""{"text":"t"}""", ComplexObjectWithUntypedMap::class.java)
+        assertThat(bare.properties).isEmpty()
+    }
+
+    @Test
     fun `subtypes share the parent's additional properties map and closed subtypes stay strict`() {
         val mapper = com.fasterxml.jackson.module.kotlin.jacksonObjectMapper()
-        val json = """{"id":"1","kind":"child","label":"Alice","extra":null,"nested":{"items":[1,true]}}"""
+        val json = """{"id":"1","kind":"child","label":"Alice","extra":null,"nested":{"items":[1,true]},"properties":{"x":"y"}}"""
         val child = mapper.readValue(json, com.example.inheritedadditionalproperties.models.OrderX::class.java)
             as com.example.inheritedadditionalproperties.models.OrderChild
-        assertThat(child.properties).containsKey("extra").containsKey("nested").doesNotContainKey("label")
+        assertThat(child.properties).containsKey("extra").containsKey("nested").containsEntry("properties", mapOf("x" to "y")).doesNotContainKey("label")
         assertThat(mapper.readTree(mapper.writeValueAsString(child.copy()))).isEqualTo(mapper.readTree(json))
 
-        val typedJson = """{"id":"2","kind":"typed","label":"Bob","extra":"retained"}"""
+        val typedJson = """{"id":"2","kind":"typed","label":"Bob","extra":"retained","properties":"kept"}"""
         val typed = mapper.readValue(typedJson, com.example.inheritedadditionalproperties.models.OrderX::class.java)
             as com.example.inheritedadditionalproperties.models.OrderTypedChild
-        assertThat(typed.properties).containsEntry("extra", "retained")
+        assertThat(typed.properties).containsEntry("extra", "retained").containsEntry("properties", "kept")
         assertThat(mapper.readTree(mapper.writeValueAsString(typed.copy()))).isEqualTo(mapper.readTree(typedJson))
         assertThatThrownBy {
             mapper.readValue(
@@ -30,6 +47,10 @@ class MapTest {
                 com.example.inheritedadditionalproperties.models.OrderX::class.java,
             )
         }.isInstanceOf(com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException::class.java)
+
+        val bareChild = mapper.readValue("""{"id":"4","kind":"child","label":"Eve"}""", com.example.inheritedadditionalproperties.models.OrderX::class.java)
+            as com.example.inheritedadditionalproperties.models.OrderChild
+        assertThat(bareChild.properties).isEmpty()
     }
 
     @Test

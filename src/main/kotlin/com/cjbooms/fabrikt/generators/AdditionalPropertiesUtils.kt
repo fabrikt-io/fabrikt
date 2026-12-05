@@ -2,6 +2,7 @@ package com.cjbooms.fabrikt.generators
 
 import com.cjbooms.fabrikt.generators.MutableSettings
 import com.cjbooms.fabrikt.generators.TypeFactory.maybeMakeMapValueNullable
+import com.cjbooms.fabrikt.generators.model.JacksonMetadata
 import com.cjbooms.fabrikt.generators.model.KotlinxAdditionalProperties
 import com.cjbooms.fabrikt.model.KotlinTypeInfo
 import com.cjbooms.fabrikt.model.PropertyInfo.AdditionalProperties
@@ -37,6 +38,8 @@ internal object AdditionalPropertiesUtils {
         }
         property.initializer(name)
         serializationAnnotations.addIgnore(property)
+        property.addAnnotation(JacksonMetadata.additionalPropertiesParameterName)
+        classBuilder.addAnnotation(JacksonMetadata.ignoreAdditionalPropertiesParameter)
         constructorBuilder.addParameter(ParameterSpec.builder(name, mapType).defaultValue("mutableMapOf()").build())
         if (sharesParentMap(classSettings)) {
             forwardToParent(property, classBuilder)
