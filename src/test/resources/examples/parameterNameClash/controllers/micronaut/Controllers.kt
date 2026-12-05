@@ -11,6 +11,7 @@ import io.micronaut.http.`annotation`.Post
 import io.micronaut.http.`annotation`.QueryValue
 import io.micronaut.security.rules.SecurityRule
 import javax.validation.Valid
+import javax.validation.constraints.Size
 import kotlin.String
 import kotlin.Unit
 
@@ -26,8 +27,8 @@ public interface ExampleController {
      */
     @Get(uri = "/example/{b}")
     public fun getById(
-        @PathVariable(value = "pathB") pathB: String,
-        @QueryValue(value = "queryB") queryB: String,
+        @Size(max = 36) @PathVariable(value = "b") pathB: String,
+        @Size(max = 36) @QueryValue(value = "b") queryB: String,
     ): HttpResponse<Unit>
 
     /**
@@ -40,6 +41,6 @@ public interface ExampleController {
     @Consumes(value = ["application/json"])
     public fun post(
         @Body @Valid bodySomeObject: SomeObject?,
-        @QueryValue(value = "querySomeObject") querySomeObject: String,
+        @QueryValue(value = "someObject") querySomeObject: String,
     ): HttpResponse<Unit>
 }

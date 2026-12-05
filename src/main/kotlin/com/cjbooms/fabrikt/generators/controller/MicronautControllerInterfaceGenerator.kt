@@ -248,7 +248,7 @@ class MicronautControllerInterfaceGenerator(
                 AnnotationSpec
                     .builder(MicronautImports.COOKIE_VALUE)
         }.let {
-            it.addMember("value = %S", parameter.oasName)
+            it.addMember("value = %S", parameter.originalName)
 
             if (parameter.defaultValue != null) {
                 it.addMember("defaultValue = %S", parameter.defaultValue)
