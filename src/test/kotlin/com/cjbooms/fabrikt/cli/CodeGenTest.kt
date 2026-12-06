@@ -25,6 +25,15 @@ class CodeGenTest {
     fun resetSettings() = MutableSettings.updateSettings()
 
     @Test
+    fun `the CLI defaults to kotlin time Instant and accepts the legacy option`() {
+        val args = arrayOf("--base-package", "com.example")
+
+        assertThat(CodeGenArgs.parse(args).instantLibrary).isEqualTo(InstantLibrary.KOTLIN_TIME_INSTANT)
+        assertThat(CodeGenArgs.parse(args + arrayOf("--instant-library", "KOTLINX_INSTANT")).instantLibrary)
+            .isEqualTo(InstantLibrary.KOTLINX_INSTANT)
+    }
+
+    @Test
     fun `internal API compiles within its module and serializes but is inaccessible to another module`(
         @TempDir directory: Path,
     ) {

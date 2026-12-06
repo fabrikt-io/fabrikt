@@ -322,6 +322,8 @@ This section documents the available CLI parameters for controlling what gets ge
 
 To add an annotation to every generated HTTP model type, repeat `--http-model-additional-annotations` with a fully qualified class name, for example `--http-model-additional-annotations com.example.DiffBuilder`. The annotation must need no arguments and be available to the project compiling the generated code. Without this option, generated models are unchanged.
 
+For kotlinx.serialization, `date-time` fields use `kotlin.time.Instant` by default. To keep the previous generated type, pass `--instant-library KOTLINX_INSTANT`.
+
 Usage: <main class> [options]
 | Parameter                               | Description |
 | --------------------------------------- | --------------------------------------- |
@@ -392,10 +394,10 @@ Usage: <main class> [options]
 |                                         |   `FAULT_TOLERANT_ENUMS` - This option adds an UNRECOGNIZED enum entry as a fallback for unmapped values, preventing deserialization exceptions. If jackson is used, the deserialization option **READ_UNKNOWN_ENUM_VALUES_USING_DEFAULT_VALUE** will need to be enabled as well |
 |                                         |   `FAULT_TOLERANT_OPEN_ENUMS` - This option converts the "open enum" pattern (an `anyOf` combining a string enum with an open `type: string`) into a fault-tolerant enum, i.e. an enum carrying the declared values plus an UNRECOGNIZED fallback, instead of collapsing the type to a plain `String`. Behaves like FAULT_TOLERANT_ENUMS for the affected enums |
 |   `--http-model-suffix`                 | Specify custom suffix for all generated model classes. Defaults to no suffix. |
-|   `--instant-library`                   | Specify which Instant library to use in generated model classes for kotlinx.serialization. Default: KOTLINX_INSTANT |
+|   `--instant-library`                   | Specify which Instant library to use in generated model classes for kotlinx.serialization. Default: KOTLIN_TIME_INSTANT |
 |                                         | CHOOSE ONE OF: |
-|                                         |   `KOTLINX_INSTANT` - Use `kotlinx.datetime` Instant in generated classes (default) |
-|                                         |   `KOTLIN_TIME_INSTANT` - Use `kotlin.time` Instant in generated classes |
+|                                         |   `KOTLINX_INSTANT` - Use `kotlinx.datetime` Instant in generated classes |
+|                                         |   `KOTLIN_TIME_INSTANT` - Use `kotlin.time` Instant in generated classes (default) |
 |   `--jackson-nullability-mode`          | Configure advanced handling when serializing null values with Jackson. Default: NONE |
 |                                         | CHOOSE ONE OF: |
 |                                         |   `NONE` - Default Jackson behaviour |
