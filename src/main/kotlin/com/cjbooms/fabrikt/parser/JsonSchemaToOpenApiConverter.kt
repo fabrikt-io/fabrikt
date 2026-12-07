@@ -5,6 +5,7 @@ import com.cjbooms.fabrikt.model.SchemaConversionOptions
 import com.cjbooms.fabrikt.util.YamlObjectMapper
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
+import java.net.URI
 import java.util.logging.Logger
 
 /**
@@ -192,8 +193,9 @@ internal object JsonSchemaToOpenApiConverter {
         when {
             node.isObject -> {
                 node.get("\$ref")?.takeIf { it.isTextual }?.asText()?.let { ref ->
-                    if (ref.startsWith(COMPONENT_REF_PREFIX) && !ref.removePrefix(COMPONENT_REF_PREFIX).contains('/')) {
-                        out.add(ref.removePrefix(COMPONENT_REF_PREFIX))
+                    val pointerRef = ref.withDecodedJsonPointerFragment()
+                    if (pointerRef.startsWith(COMPONENT_REF_PREFIX) && !pointerRef.removePrefix(COMPONENT_REF_PREFIX).contains('/')) {
+                        out.add(pointerRef.removePrefix(COMPONENT_REF_PREFIX))
                     }
                 }
                 node.properties().forEach { (_, child) -> collectComponentRefNames(child, out) }
@@ -297,8 +299,12 @@ internal object JsonSchemaToOpenApiConverter {
             (has("type") || has("\$ref") || has("enum") || has("const") || has("items") || has("properties"))
 
     private fun rewriteRef(ref: String): String {
+        val pointerRef = ref.withDecodedJsonPointerFragment()
         DEFINITION_REF_PREFIXES.forEach { prefix ->
-            if (ref.startsWith(prefix)) return COMPONENT_REF_PREFIX + ref.removePrefix(prefix)
+            if (pointerRef.startsWith(prefix)) {
+                val target = COMPONENT_REF_PREFIX + pointerRef.removePrefix(prefix)
+                return if (pointerRef == ref) target else URI(null, null, null, target.removePrefix("#")).toASCIIString()
+            }
         }
         return ref
     }
@@ -310,13 +316,14 @@ internal object JsonSchemaToOpenApiConverter {
         when {
             node.isObject -> {
                 node.get("\$ref")?.takeIf { it.isTextual }?.asText()?.let { ref ->
-                    if (!ref.startsWith(COMPONENT_REF_PREFIX)) {
+                    val pointerRef = ref.withDecodedJsonPointerFragment()
+                    if (!pointerRef.startsWith(COMPONENT_REF_PREFIX)) {
                         throw ParameterException(
                             "Unsupported reference '$ref' in the converted schema: only local references " +
                                 "to sibling definitions are supported.",
                         )
                     }
-                    val name = ref.removePrefix(COMPONENT_REF_PREFIX)
+                    val name = pointerRef.removePrefix(COMPONENT_REF_PREFIX)
                     if (name.contains('/')) {
                         throw ParameterException(
                             "Unsupported reference '$ref' in the converted schema: references that point " +

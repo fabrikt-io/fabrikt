@@ -62,6 +62,9 @@ class ComposedOneOfNormalizerTest {
         combined.putArray("required").add("id")
         combined.put("deprecated", true)
         combined.put("description", "Combined payload")
+        val union = combined.path("allOf").get(1)
+        (union.path("oneOf").get(1) as ObjectNode).put("\$ref", "#%2Fcomponents/schemas/%43omposedTaggedB")
+        (union.path("discriminator").path("mapping") as ObjectNode).put("a", "#/components/schemas/%43omposedTaggedA")
 
         ComposedOneOfNormalizer.normalize(root)
 
@@ -95,7 +98,7 @@ class ComposedOneOfNormalizerTest {
     fun `references into a composition retain their original target`() {
         val root = example()
         val schemas = root.path("components").path("schemas") as ObjectNode
-        schemas.putObject("InteriorReference").put("\$ref", "#/components/schemas/ComposedNestedCombined/allOf/1")
+        schemas.putObject("InteriorReference").put("\$ref", "#/components/schemas/%43omposedNestedCombined/allOf/1")
         val original = schemas.path("ComposedNestedCombined").deepCopy<JsonNode>()
 
         ComposedOneOfNormalizer.normalize(root)

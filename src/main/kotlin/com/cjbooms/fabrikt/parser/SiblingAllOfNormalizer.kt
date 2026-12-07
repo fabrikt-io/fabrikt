@@ -59,7 +59,7 @@ internal object SiblingAllOfNormalizer {
         variant: JsonNode,
         root: JsonNode,
     ): Boolean {
-        val reference = variant.path("\$ref").asText()
+        val reference = variant.path("\$ref").asText().withDecodedJsonPointerFragment()
         if (!reference.startsWith("#/components/schemas/")) return false
         val target = root.at(reference.removePrefix("#"))
         return target.path("type").asText() == "object" || target.has("properties") || target.has("allOf")

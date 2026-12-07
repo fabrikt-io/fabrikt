@@ -77,7 +77,11 @@ internal object SourceSchemaReferenceResolver {
             val resolvedUri =
                 value.resolveAgainst(baseUrisByLocation.getValue(schema.location))
                     ?: return SourceSchemaReferenceResolution.Invalid(value)
-            val canonicalUri = resolvedUri.withoutEmptyFragment()
+            val canonicalUri =
+                resolvedUri.fragment
+                    ?.takeIf { it.startsWith('/') }
+                    ?.let(resolvedUri::withFragment)
+                    ?: resolvedUri.withoutEmptyFragment()
             val target = schemasByUri[canonicalUri]
             if (target != null) return SourceSchemaReferenceResolution.Resolved(value, canonicalUri, target)
 

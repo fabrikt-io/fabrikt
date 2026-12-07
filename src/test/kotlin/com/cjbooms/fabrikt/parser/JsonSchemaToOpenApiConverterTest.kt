@@ -185,7 +185,7 @@ class JsonSchemaToOpenApiConverterTest {
                     type: object
                 properties:
                   foo:
-                    ${"\$"}ref: '#/definitions/Foo'
+                    ${"\$"}ref: '#%2Fdefinitions/%46oo'
                 """.trimIndent(),
                 rootName = "Root",
             )
