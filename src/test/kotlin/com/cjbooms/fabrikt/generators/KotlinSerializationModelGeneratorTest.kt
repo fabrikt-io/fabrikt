@@ -287,4 +287,89 @@ class KotlinSerializationModelGeneratorTest {
 
         tempDirectory.toFile().deleteRecursively()
     }
+
+    @Test
+    fun `nested multi-discriminator oneOf generates JsonContentPolymorphicSerializer and preserves discriminator properties`() {
+        val spec =
+            """
+            openapi: 3.1.0
+            info:
+              title: Nested oneOf
+              version: 1.0.0
+            paths: {}
+            components:
+              schemas:
+                Shipment:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInbound'
+                    - ${'$'}ref: '#/components/schemas/ShipmentOutbound'
+                  discriminator:
+                    propertyName: direction
+                    mapping:
+                      inbound: '#/components/schemas/ShipmentInbound'
+                      outbound: '#/components/schemas/ShipmentOutbound'
+                ShipmentInbound:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundDraft'
+                  discriminator:
+                    propertyName: stage
+                    mapping:
+                      draft: '#/components/schemas/ShipmentInboundDraft'
+                ShipmentInboundDraft:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundDraftEu'
+                  discriminator:
+                    propertyName: region
+                    mapping:
+                      eu: '#/components/schemas/ShipmentInboundDraftEu'
+                ShipmentOutbound:
+                  type: object
+                  required: [id, direction]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                ShipmentInboundDraftEu:
+                  type: object
+                  required: [id, direction, stage, region]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                    stage: { type: string }
+                    region: { type: string }
+            """.trimIndent()
+
+        val models = ModelGenerator(Packages("examples.nested"), SourceApi(spec)).generate()
+        val filesByName = models.files.associate { it.name to it.toString() }
+
+        assertThat(filesByName["Shipment"])
+            .contains("@Serializable(with = Shipment.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<Shipment>(Shipment::class)")
+            .contains("\"inbound\" -> ShipmentInbound.serializer()")
+            .contains("\"outbound\" -> ShipmentOutbound.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInbound"])
+            .contains("@Serializable(with = ShipmentInbound.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInbound>(ShipmentInbound::class)")
+            .contains("\"draft\" -> ShipmentInboundDraft.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundDraft"])
+            .contains("@Serializable(with = ShipmentInboundDraft.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInboundDraft>(ShipmentInboundDraft::class)")
+            .contains("\"eu\" -> ShipmentInboundDraftEu.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundDraftEu"])
+            .doesNotContain("@SerialName(\"eu\")")
+            .contains("direction: String = \"inbound\"")
+            .contains("stage: String = \"draft\"")
+            .contains("region: String = \"eu\"")
+            .contains("@EncodeDefault")
+
+        assertThat(filesByName["ShipmentOutbound"])
+            .doesNotContain("@SerialName(\"outbound\")")
+            .contains("direction: String = \"outbound\"")
+            .contains("@EncodeDefault")
+    }
 }

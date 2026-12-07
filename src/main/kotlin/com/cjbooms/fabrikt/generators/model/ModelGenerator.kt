@@ -99,6 +99,9 @@ class ModelGenerator(
     private val propertySettings = PropertyInfo.httpSettings(direction)
     private val options = MutableSettings.modelOptions
     private val intermediateContracts = IntermediateContractGenerator(packages, direction)
+    private val contentPolymorphicOneOfAnalyzer by lazy {
+        ContentPolymorphicOneOfAnalyzer(sourceApi.allSchemas.map { it.schema })
+    }
     private val openAllOfParents =
         run {
             val requested = ModelCodeGenOptionType.OPEN_CLASSES_FOR_ALL_OF in options
@@ -757,7 +760,7 @@ class ModelGenerator(
                         }
 
                     is PropertyInfo.OneOfAny ->
-                        if (it.schema.isOneOfSuperInterface()) {
+                        if (it.schema.isInlinedOneOfSuperInterface()) {
                             setOf(
                                 oneOfSuperInterface(
                                     schema = it.schema,
@@ -1044,8 +1047,14 @@ class ModelGenerator(
             classBuilder
                 .addSuperinterface(generatedType(packages.base, interfaceName))
         }
+        val isContentPolymorphicMember =
+            serializationAnnotations.supportsContentPolymorphicSerializer &&
+                contentPolymorphicOneOfAnalyzer.isContentPolymorphicMember(schema)
         oneOfInterfaces
-            .mapNotNull { it.discriminator.mappingKeyForSchemaName(schemaName) }
+            .filterNot {
+                serializationAnnotations.supportsContentPolymorphicSerializer &&
+                    contentPolymorphicOneOfAnalyzer.isContentPolymorphicUnion(it)
+            }.mapNotNull { it.discriminator.mappingKeyForSchemaName(schemaName) }
             .distinct()
             .forEach { serializationAnnotations.addSubtypeMappingAnnotation(classBuilder, it) }
 
@@ -1054,7 +1063,18 @@ class ModelGenerator(
                 properties.addToClass(
                     schemaName = schemaName,
                     classBuilder = classBuilder,
-                    classType = ClassSettings(ClassSettings.PolymorphyType.ONE_OF, schema.extensions),
+                    classType =
+                        ClassSettings(
+                            polymorphyType = ClassSettings.PolymorphyType.ONE_OF,
+                            extensions = schema.extensions,
+                            keepDiscriminatorProperties = isContentPolymorphicMember,
+                            discriminatorDefaults =
+                                if (isContentPolymorphicMember) {
+                                    contentPolymorphicOneOfAnalyzer.discriminatorDefaultsFor(schema)
+                                } else {
+                                    emptyMap()
+                                },
+                        ),
                 )
             } else {
                 properties.addToClass(
@@ -1125,33 +1145,57 @@ class ModelGenerator(
         oneOfSuperInterfaces: List<Schema>,
         isSubTypeDeductionEnabled: Boolean,
     ): TypeSpec {
+        val modelType = generatedType(packages.base, modelName)
         val interfaceBuilder =
             TypeSpec
-                .interfaceBuilder(generatedType(packages.base, modelName))
+                .interfaceBuilder(modelType)
                 .addDeprecation(schema)
                 .addModifiers(KModifier.SEALED)
 
-        serializationAnnotations.addClassAnnotation(interfaceBuilder)
+        val useContentPolymorphicSerializer =
+            serializationAnnotations.supportsContentPolymorphicSerializer &&
+                discriminator != null &&
+                discriminator.propertyName != null &&
+                contentPolymorphicOneOfAnalyzer.isContentPolymorphicUnion(schema)
 
-        if (discriminator != null && discriminator.propertyName != null) {
-            serializationAnnotations.addBasePolymorphicTypeAnnotation(interfaceBuilder, discriminator.propertyName!!)
-
+        if (useContentPolymorphicSerializer) {
             val mappings = getFlattenedDiscriminatorMappings(discriminator, members, allSchemas, modelName)
-
             val kotlinMappings =
-                mappings.mapValues { (_, schema) ->
+                mappings.mapValues { (_, memberSchema) ->
                     toModelType(
                         packages.base,
-                        KotlinTypeInfo.from(schema.schema, schema.name, direction = direction),
+                        KotlinTypeInfo.from(memberSchema.schema, memberSchema.name, direction = direction),
                     )
                 }
-            serializationAnnotations.addPolymorphicSubTypesAnnotation(interfaceBuilder, kotlinMappings)
-        } else if (isSubTypeDeductionEnabled) {
-            val subTypeNames =
-                members.map { member ->
-                    toModelType(packages.base, KotlinTypeInfo.from(member, member.safeName(), direction = direction))
-                }
-            serializationAnnotations.addPolymorphicSubTypeDeductionAnnotation(interfaceBuilder, subTypeNames)
+            serializationAnnotations.addContentPolymorphicSerializer(
+                interfaceBuilder,
+                modelType,
+                discriminator.propertyName!!,
+                kotlinMappings,
+            )
+        } else {
+            serializationAnnotations.addClassAnnotation(interfaceBuilder)
+
+            if (discriminator != null && discriminator.propertyName != null) {
+                serializationAnnotations.addBasePolymorphicTypeAnnotation(interfaceBuilder, discriminator.propertyName!!)
+
+                val mappings = getFlattenedDiscriminatorMappings(discriminator, members, allSchemas, modelName)
+
+                val kotlinMappings =
+                    mappings.mapValues { (_, schema) ->
+                        toModelType(
+                            packages.base,
+                            KotlinTypeInfo.from(schema.schema, schema.name, direction = direction),
+                        )
+                    }
+                serializationAnnotations.addPolymorphicSubTypesAnnotation(interfaceBuilder, kotlinMappings)
+            } else if (isSubTypeDeductionEnabled) {
+                val subTypeNames =
+                    members.map { member ->
+                        toModelType(packages.base, KotlinTypeInfo.from(member, member.safeName(), direction = direction))
+                    }
+                serializationAnnotations.addPolymorphicSubTypeDeductionAnnotation(interfaceBuilder, subTypeNames)
+            }
         }
 
         for (oneOfSuperInterface in oneOfSuperInterfaces) {

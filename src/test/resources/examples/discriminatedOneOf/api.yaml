@@ -569,6 +569,69 @@ components:
       properties:
         animal:
           $ref: '#/components/schemas/Animal'
+
+    # Nested multi-discriminator oneOf (direction -> country) with a leaf shared across unions.
+    # In kotlinx.serialization, each union emits a nested JsonContentPolymorphicSerializer and
+    # leaves keep their discriminator properties with @EncodeDefault defaults.
+    NestedTransfer:
+      oneOf:
+        - $ref: '#/components/schemas/NestedTransferIn'
+        - $ref: '#/components/schemas/NestedTransferOut'
+      discriminator:
+        propertyName: direction
+        mapping:
+          in: '#/components/schemas/NestedTransferIn'
+          out: '#/components/schemas/NestedTransferOut'
+    NestedTransferIn:
+      oneOf:
+        - $ref: '#/components/schemas/NestedTransferInDE'
+        - $ref: '#/components/schemas/NestedTransferInNL'
+      discriminator:
+        propertyName: country
+        mapping:
+          DE: '#/components/schemas/NestedTransferInDE'
+          NL: '#/components/schemas/NestedTransferInNL'
+    NestedTransferOut:
+      type: object
+      required:
+        - id
+        - direction
+      properties:
+        id:
+          type: string
+        direction:
+          type: string
+          enum: [ out ]
+    NestedTransferInDE:
+      type: object
+      required:
+        - id
+        - direction
+        - country
+      properties:
+        id:
+          type: string
+        direction:
+          type: string
+          enum: [ in ]
+        country:
+          type: string
+          enum: [ DE ]
+    NestedTransferInNL:
+      type: object
+      required:
+        - id
+        - direction
+        - country
+      properties:
+        id:
+          type: string
+        direction:
+          type: string
+          enum: [ in ]
+        country:
+          type: string
+          enum: [ NL ]
   responses:
     NarrowedDiscriminatorResponse:
       content:
