@@ -45,6 +45,7 @@ import com.cjbooms.fabrikt.util.SchemaParserExtensions.allOfAncestors
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.componentKey
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.getDiscriminatorForInlinedObjectUnderAllOf
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.getSuperType
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.hasDiscriminator
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.hasInlinedItemsSchemaOfTypeObject
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.hasInlinedItemsSchemaWithOneOf
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.hasNoDiscriminator
@@ -99,9 +100,6 @@ class ModelGenerator(
     private val propertySettings = PropertyInfo.httpSettings(direction)
     private val options = MutableSettings.modelOptions
     private val intermediateContracts = IntermediateContractGenerator(packages, direction)
-    private val contentPolymorphicOneOfAnalyzer by lazy {
-        ContentPolymorphicOneOfAnalyzer(sourceApi.allSchemas.map { it.schema })
-    }
     private val openAllOfParents =
         run {
             val requested = ModelCodeGenOptionType.OPEN_CLASSES_FOR_ALL_OF in options
@@ -290,14 +288,21 @@ class ModelGenerator(
     private val compositionSchemas = linkedMapOf<String, Schema>()
     private val generatedCompositionSchemas = linkedMapOf<String, Schema>()
     private val oneOfInterfaceCaches = mutableListOf<OneOfSuperInterfaceCache>()
+    private val contentPolymorphicOneOfAnalyzers = mutableMapOf<OneOfSuperInterfaceCache, ContentPolymorphicOneOfAnalyzer>()
     private val externalCompositionRoots = linkedMapOf<String, MutableSet<String>>()
 
-    private fun Schema.findOneOfSuperInterface(candidates: List<Schema>): List<Schema> {
-        val cache =
-            oneOfInterfaceCaches.firstOrNull { it.matchesCandidates(candidates) }
-                ?: OneOfSuperInterfaceCache(candidates).also { oneOfInterfaceCaches.add(it) }
-        return cache.find(this)
+    private fun oneOfInterfaceCache(candidates: List<Schema>): OneOfSuperInterfaceCache =
+        oneOfInterfaceCaches.firstOrNull { it.matchesCandidates(candidates) }
+            ?: OneOfSuperInterfaceCache(candidates).also { oneOfInterfaceCaches.add(it) }
+
+    private fun contentPolymorphicOneOfAnalyzer(candidates: List<Schema>): ContentPolymorphicOneOfAnalyzer {
+        val cache = oneOfInterfaceCache(candidates)
+        return contentPolymorphicOneOfAnalyzers.getOrPut(cache) {
+            ContentPolymorphicOneOfAnalyzer(candidates, cache)
+        }
     }
+
+    private fun Schema.findOneOfSuperInterface(candidates: List<Schema>): List<Schema> = oneOfInterfaceCache(candidates).find(this)
 
     fun generate(): Models {
         ModelNameRegistry.intermediateReferences.clear()
@@ -633,6 +638,7 @@ class ModelGenerator(
                     properties = properties,
                     schema = schemaInfo.schema,
                     oneOfInterfaces = schemaInfo.schema.findOneOfSuperInterface(allSchemas.map { it.schema }),
+                    allSchemas = allSchemas,
                 )
         }
     }
@@ -1021,6 +1027,7 @@ class ModelGenerator(
         properties: Collection<PropertyInfo>,
         schema: Schema,
         oneOfInterfaces: List<Schema>,
+        allSchemas: List<SchemaInfo> = sourceApi.allSchemas,
     ): TypeSpec {
         val name = generatedType(packages.base, modelName)
         val generateObject = properties.isEmpty()
@@ -1047,14 +1054,16 @@ class ModelGenerator(
             classBuilder
                 .addSuperinterface(generatedType(packages.base, interfaceName))
         }
-        val isContentPolymorphicMember =
-            serializationAnnotations.supportsContentPolymorphicSerializer &&
-                contentPolymorphicOneOfAnalyzer.isContentPolymorphicMember(schema)
+        val contentPolymorphicAnalyzer =
+            if (serializationAnnotations.supportsContentPolymorphicSerializer && oneOfInterfaces.any { it.hasDiscriminator() }) {
+                contentPolymorphicOneOfAnalyzer(allSchemas.map { it.schema })
+            } else {
+                null
+            }
+        val isContentPolymorphicMember = contentPolymorphicAnalyzer?.isContentPolymorphicMember(schema) == true
         oneOfInterfaces
-            .filterNot {
-                serializationAnnotations.supportsContentPolymorphicSerializer &&
-                    contentPolymorphicOneOfAnalyzer.isContentPolymorphicUnion(it)
-            }.mapNotNull { it.discriminator.mappingKeyForSchemaName(schemaName) }
+            .filterNot { contentPolymorphicAnalyzer?.isContentPolymorphicUnion(it) == true }
+            .mapNotNull { it.discriminator.mappingKeyForSchemaName(schemaName) }
             .distinct()
             .forEach { serializationAnnotations.addSubtypeMappingAnnotation(classBuilder, it) }
 
@@ -1070,7 +1079,7 @@ class ModelGenerator(
                             keepDiscriminatorProperties = isContentPolymorphicMember,
                             discriminatorDefaults =
                                 if (isContentPolymorphicMember) {
-                                    contentPolymorphicOneOfAnalyzer.discriminatorDefaultsFor(schema)
+                                    contentPolymorphicAnalyzer.discriminatorDefaultsFor(schema)
                                 } else {
                                     emptyMap()
                                 },
@@ -1156,7 +1165,7 @@ class ModelGenerator(
             serializationAnnotations.supportsContentPolymorphicSerializer &&
                 discriminator != null &&
                 discriminator.propertyName != null &&
-                contentPolymorphicOneOfAnalyzer.isContentPolymorphicUnion(schema)
+                contentPolymorphicOneOfAnalyzer(allSchemas.map { it.schema }).isContentPolymorphicUnion(schema)
 
         if (useContentPolymorphicSerializer) {
             val mappings = getFlattenedDiscriminatorMappings(discriminator, members, allSchemas, modelName)

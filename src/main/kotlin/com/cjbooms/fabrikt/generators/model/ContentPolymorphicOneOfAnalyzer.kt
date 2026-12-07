@@ -1,8 +1,8 @@
 package com.cjbooms.fabrikt.generators.model
 
 import com.cjbooms.fabrikt.model.OpenApiSchema
+import com.cjbooms.fabrikt.util.OneOfSuperInterfaceCache
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.componentKey
-import com.cjbooms.fabrikt.util.SchemaParserExtensions.findOneOfSuperInterface
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.hasDiscriminator
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterface
 
@@ -19,26 +19,40 @@ import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterface
  */
 internal class ContentPolymorphicOneOfAnalyzer(
     allSchemas: List<OpenApiSchema>,
+    oneOfInterfaceCache: OneOfSuperInterfaceCache = OneOfSuperInterfaceCache(allSchemas),
 ) {
     private val parentsOf: Map<String, List<OpenApiSchema>>
     private val contentPolymorphicUnions: Set<String>
     private val contentPolymorphicNodes: Set<String>
 
     init {
-        val discriminatedUnions =
-            (
-                allSchemas.filter { it.isOneOfSuperInterface() && it.hasDiscriminator() } +
-                    allSchemas.flatMap { it.findOneOfSuperInterface(allSchemas) }.filter { it.hasDiscriminator() }
-            ).distinctBy { it.jsonReference }
+        val unionByRef = linkedMapOf<String, OpenApiSchema>()
+        val pendingUnions = ArrayDeque<OpenApiSchema>()
 
-        val unionByRef = discriminatedUnions.associateBy { it.jsonReference }
+        fun enqueueUnion(schema: OpenApiSchema) {
+            if (schema.hasDiscriminator() && unionByRef.putIfAbsent(schema.jsonReference, schema) == null) {
+                pendingUnions.add(schema)
+            }
+        }
+
+        allSchemas.forEach { schema ->
+            if (schema.isOneOfSuperInterface()) {
+                enqueueUnion(schema)
+            }
+            oneOfInterfaceCache.find(schema).forEach(::enqueueUnion)
+        }
+
         val adjacency = linkedMapOf<String, MutableSet<String>>()
         val parentMap = linkedMapOf<String, MutableList<OpenApiSchema>>()
 
-        for (union in discriminatedUnions) {
+        while (pendingUnions.isNotEmpty()) {
+            val union = pendingUnions.removeFirst()
             val unionRef = union.jsonReference
             adjacency.getOrPut(unionRef) { linkedSetOf() }
             for (member in union.oneOfSchemas) {
+                if (member.isOneOfSuperInterface()) {
+                    enqueueUnion(member)
+                }
                 val memberRef = member.jsonReference
                 adjacency.getOrPut(unionRef) { linkedSetOf() }.add(memberRef)
                 adjacency.getOrPut(memberRef) { linkedSetOf() }.add(unionRef)
