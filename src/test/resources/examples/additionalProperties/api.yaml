@@ -2,6 +2,14 @@ openapi: 3.0.0
 # See mapExamples for many more examples of how additional properties are used
 components:
   schemas:
+    DeclaredPropertiesWithExtras:
+      type: object
+      required:
+        - properties
+      properties:
+        properties:
+          type: string
+      additionalProperties: true
     Result:
       type: object
       required:

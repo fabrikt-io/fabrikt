@@ -3,6 +3,7 @@ package com.cjbooms.fabrikt.model
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
 import com.cjbooms.fabrikt.generators.MutableSettings
 import com.cjbooms.fabrikt.generators.OasDefault
+import com.cjbooms.fabrikt.model.AdditionalPropertiesResolver.nameAdditionalProperties
 import com.cjbooms.fabrikt.model.AdditionalPropertiesResolver.resolveAdditionalProperties
 import com.cjbooms.fabrikt.util.NormalisedString.camelCase
 import com.cjbooms.fabrikt.util.NormalisedString.toEnumName
@@ -113,12 +114,19 @@ sealed class PropertyInfo {
                         )
                     } +
                     getInLinedProperties(settings, api, enclosingSchema, combinedRequiredFields, memberSchema)
-            return resolveAdditionalProperties(results, api).groupBy { it.oasKey }.values.map { declarations ->
+            val resolved = resolveAdditionalProperties(results, api)
+            return resolved.groupBy { if (it is AdditionalProperties) null else it.oasKey }.values.map { declarations ->
                 val first = declarations.first()
-                if (first is Field && declarations.size > 1 && allOfSchemas.isNotEmpty()) {
-                    refineDefault(first, declarations.filterIsInstance<Field>())
-                } else {
-                    first
+                when {
+                    first is AdditionalProperties ->
+                        nameAdditionalProperties(
+                            first,
+                            resolved.filterNot { it is AdditionalProperties }.mapTo(mutableSetOf()) { it.name },
+                            api,
+                        )
+                    first is Field && declarations.size > 1 && allOfSchemas.isNotEmpty() ->
+                        refineDefault(first, declarations.filterIsInstance<Field>())
+                    else -> first
                 }
             }
         }
@@ -545,14 +553,16 @@ sealed class PropertyInfo {
         val direction: ModelDirection? = null,
         val closed: Boolean = false,
         val widened: Boolean = false,
+        override val name: String = DEFAULT_NAME,
     ) : PropertyInfo() {
-        override val name: String = "properties"
-        override val oasKey: String = "properties"
+        override val oasKey: String = "__properties__"
         override val typeInfo: KotlinTypeInfo =
             if (widened) KotlinTypeInfo.UnknownAdditionalProperties else typeInfoOf(schema, direction)
         override val isRequired: Boolean = true
 
         companion object {
+            internal const val DEFAULT_NAME = "properties"
+
             fun typeInfoOf(
                 schema: Schema,
                 direction: ModelDirection?,
