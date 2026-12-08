@@ -9,13 +9,18 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-public data class NestedTransferOut(
+public data class AdjustmentCorrectionOpen(
   @SerialName("id")
   @get:NotNull
   public val id: String,
-  @SerialName("direction")
+  @SerialName("state")
   @get:NotNull
   @EncodeDefault
   @OptIn(ExperimentalSerializationApi::class)
-  public val direction: NestedTransferOutDirection = NestedTransferOutDirection.OUT,
-) : NestedTransfer
+  public val state: String = "open",
+  @SerialName("category")
+  @get:NotNull
+  @EncodeDefault
+  @OptIn(ExperimentalSerializationApi::class)
+  public val category: String = "correction",
+) : AdjustmentOpen

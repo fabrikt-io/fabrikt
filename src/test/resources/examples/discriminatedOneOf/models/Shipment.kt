@@ -6,8 +6,8 @@ import com.fasterxml.jackson.`annotation`.JsonTypeInfo
 @JsonTypeInfo(
   use = JsonTypeInfo.Id.NAME,
   include = JsonTypeInfo.As.EXISTING_PROPERTY,
-  property = "country",
+  property = "direction",
   visible = true,
 )
-@JsonSubTypes(JsonSubTypes.Type(value = NestedTransferInDE::class, name = "DE"),JsonSubTypes.Type(value = NestedTransferInNL::class, name = "NL"))
-public sealed interface NestedTransferIn : NestedTransfer
+@JsonSubTypes(JsonSubTypes.Type(value = ShipmentInbound::class, name = "inbound"),JsonSubTypes.Type(value = ShipmentOutbound::class, name = "outbound"))
+public sealed interface Shipment

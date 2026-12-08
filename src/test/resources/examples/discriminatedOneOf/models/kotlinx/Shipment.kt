@@ -9,12 +9,12 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-@Serializable(with = NestedTransfer.Serializer::class)
-public sealed interface NestedTransfer {
-  public object Serializer : JsonContentPolymorphicSerializer<NestedTransfer>(NestedTransfer::class) {
-    override fun selectDeserializer(element: JsonElement): DeserializationStrategy<NestedTransfer> = when (val discriminator = element.jsonObject["direction"]?.jsonPrimitive?.contentOrNull) {
-      "in" -> NestedTransferIn.serializer()
-      "out" -> NestedTransferOut.serializer()
+@Serializable(with = Shipment.Serializer::class)
+public sealed interface Shipment {
+  public object Serializer : JsonContentPolymorphicSerializer<Shipment>(Shipment::class) {
+    override fun selectDeserializer(element: JsonElement): DeserializationStrategy<Shipment> = when (val discriminator = element.jsonObject["direction"]?.jsonPrimitive?.contentOrNull) {
+      "inbound" -> ShipmentInbound.serializer()
+      "outbound" -> ShipmentOutbound.serializer()
       else -> throw SerializationException("Unknown direction: " + discriminator)
     }
   }

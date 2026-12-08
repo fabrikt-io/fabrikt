@@ -9,7 +9,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-public data class NestedTransferInNL(
+public data class ShipmentOutbound(
   @SerialName("id")
   @get:NotNull
   public val id: String,
@@ -17,10 +17,5 @@ public data class NestedTransferInNL(
   @get:NotNull
   @EncodeDefault
   @OptIn(ExperimentalSerializationApi::class)
-  public val direction: NestedTransferInNLDirection = NestedTransferInNLDirection.IN,
-  @SerialName("country")
-  @get:NotNull
-  @EncodeDefault
-  @OptIn(ExperimentalSerializationApi::class)
-  public val country: NestedTransferInNLCountry = NestedTransferInNLCountry.NL,
-) : NestedTransferIn
+  public val direction: String = "outbound",
+) : Shipment

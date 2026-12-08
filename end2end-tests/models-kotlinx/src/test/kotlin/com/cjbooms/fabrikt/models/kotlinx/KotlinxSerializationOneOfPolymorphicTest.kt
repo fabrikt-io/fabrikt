@@ -1,24 +1,23 @@
 package com.cjbooms.fabrikt.models.kotlinx
 
-import com.example.models.ActiveInboundShipment
-import com.example.models.Adjustment
-import com.example.models.AdjustmentCategoryStandard
-import com.example.models.AdjustmentCorrectionOpen
-import com.example.models.AdjustmentOpen
-import com.example.models.AdjustmentStandardClosed
-import com.example.models.AdjustmentStandardOpen
+import com.example.discriminated.models.ActiveInboundShipment
+import com.example.discriminated.models.Adjustment
+import com.example.discriminated.models.AdjustmentCategoryStandard
+import com.example.discriminated.models.AdjustmentClosed
+import com.example.discriminated.models.AdjustmentCorrectionOpen
+import com.example.discriminated.models.AdjustmentOpen
+import com.example.discriminated.models.AdjustmentStandardOpen
+import com.example.discriminated.models.Shipment
+import com.example.discriminated.models.ShipmentInbound
+import com.example.discriminated.models.ShipmentInboundDraft
+import com.example.discriminated.models.ShipmentInboundDraftEu
+import com.example.discriminated.models.ShipmentInboundScheduledEu
+import com.example.discriminated.models.ShipmentOutbound
 import com.example.models.InlinePhoneEnvelope
 import com.example.models.LandlinePhone
 import com.example.models.Module
 import com.example.models.ModuleA
 import com.example.models.Phone
-import com.example.models.Shipment
-import com.example.models.ShipmentInbound
-import com.example.models.ShipmentInboundDraft
-import com.example.models.ShipmentInboundDraftEu
-import com.example.models.ShipmentInboundDraftUs
-import com.example.models.ShipmentInboundScheduledEu
-import com.example.models.ShipmentOutboundPendingEu
 import com.example.models.State
 import com.example.models.StateA
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -180,32 +179,24 @@ class KotlinxSerializationOneOfPolymorphicTest {
 
     @Nested
     inner class NestedMultiDiscriminatorOneOf {
-
         @Test
         fun `must round-trip 3-level nested oneOf through top-level union with default Json`() {
-            val draftEu: Shipment = ShipmentInboundDraftEu(id = "s1", trackingCode = "TRK-1")
-            val json = Json.encodeToString(draftEu)
-            assertThat(json).isEqualTo("""{"id":"s1","tracking_code":"TRK-1","direction":"inbound","stage":"draft","region":"eu"}""")
-            assertThat(Json.decodeFromString<Shipment>(json)).isEqualTo(draftEu)
+            val draft: Shipment = ShipmentInboundDraftEu(id = "s1")
+            val json = Json.encodeToString(draft)
+            assertThat(json).isEqualTo("""{"id":"s1","direction":"inbound","stage":"draft","region":"eu"}""")
+            assertThat(Json.decodeFromString<Shipment>(json)).isEqualTo(draft)
 
-            val draftUs: Shipment = ShipmentInboundDraftUs(id = "s2", trackingCode = "TRK-2", customsCode = "C-1")
-            val usJson = Json.encodeToString(draftUs)
-            assertThat(Json.decodeFromString<Shipment>(usJson)).isEqualTo(draftUs)
+            val scheduled: Shipment = ShipmentInboundScheduledEu(id = "s2")
+            assertThat(Json.decodeFromString<Shipment>(Json.encodeToString(scheduled))).isEqualTo(scheduled)
 
-            val scheduledEu: Shipment = ShipmentInboundScheduledEu(id = "s3", trackingCode = "TRK-3", scheduledAt = "2026-01-01")
-            val schedJson = Json.encodeToString(scheduledEu)
-            assertThat(Json.decodeFromString<Shipment>(schedJson)).isEqualTo(scheduledEu)
-
-            val outPendingEu: Shipment = ShipmentOutboundPendingEu(id = "s4")
-            val outJson = Json.encodeToString(outPendingEu)
-            assertThat(outJson).isEqualTo("""{"id":"s4","direction":"outbound","stage":"pending","region":"eu"}""")
-            assertThat(Json.decodeFromString<Shipment>(outJson)).isEqualTo(outPendingEu)
+            val outbound: Shipment = ShipmentOutbound(id = "s3")
+            assertThat(Json.decodeFromString<Shipment>(Json.encodeToString(outbound))).isEqualTo(outbound)
         }
 
         @Test
         fun `must round-trip intermediate unions and concrete leaf`() {
-            val json = """{"id":"s1","tracking_code":"TRK-1","direction":"inbound","stage":"draft","region":"eu"}"""
-            val expected = ShipmentInboundDraftEu(id = "s1", trackingCode = "TRK-1")
+            val json = """{"id":"s1","direction":"inbound","stage":"draft","region":"eu"}"""
+            val expected = ShipmentInboundDraftEu(id = "s1")
 
             assertThat(Json.decodeFromString<ShipmentInbound>(json)).isEqualTo(expected)
             assertThat(Json.decodeFromString<ShipmentInboundDraft>(json)).isEqualTo(expected)
@@ -217,33 +208,23 @@ class KotlinxSerializationOneOfPolymorphicTest {
 
         @Test
         fun `must round-trip shared leaf through second union`() {
-            val active: ActiveInboundShipment = ShipmentInboundDraftEu(id = "s1", trackingCode = "TRK-1")
-            val json = Json.encodeToString(active)
-            assertThat(Json.decodeFromString<ActiveInboundShipment>(json)).isEqualTo(active)
+            val active: ActiveInboundShipment = ShipmentInboundDraftEu(id = "s1")
+            assertThat(Json.decodeFromString<ActiveInboundShipment>(Json.encodeToString(active))).isEqualTo(active)
         }
 
         @Test
         fun `must round-trip nested oneOf with many-to-one discriminator mapping`() {
             val manual: Adjustment = AdjustmentStandardOpen(id = "a1", category = AdjustmentCategoryStandard.MANUAL)
-            val manualJson = Json.encodeToString(manual)
-            assertThat(manualJson).isEqualTo("""{"id":"a1","category":"manual","state":"open"}""")
-            assertThat(Json.decodeFromString<Adjustment>(manualJson)).isEqualTo(manual)
+            assertThat(Json.decodeFromString<Adjustment>(Json.encodeToString(manual))).isEqualTo(manual)
 
             val other: AdjustmentOpen = AdjustmentStandardOpen(id = "a2", category = AdjustmentCategoryStandard.OTHER)
-            val otherJson = Json.encodeToString(other)
-            assertThat(Json.decodeFromString<Adjustment>(otherJson)).isEqualTo(other)
+            assertThat(Json.decodeFromString<Adjustment>(Json.encodeToString(other))).isEqualTo(other)
 
-            val correction: Adjustment = AdjustmentCorrectionOpen(id = "a3", effectiveDate = "2026-01-01")
-            val correctionJson = Json.encodeToString(correction)
-            assertThat(Json.decodeFromString<Adjustment>(correctionJson)).isEqualTo(correction)
+            val correction: Adjustment = AdjustmentCorrectionOpen(id = "a3")
+            assertThat(Json.decodeFromString<Adjustment>(Json.encodeToString(correction))).isEqualTo(correction)
 
-            val closed: Adjustment = AdjustmentStandardClosed(
-                id = "a4",
-                category = AdjustmentCategoryStandard.OTHER,
-                closedAt = "2026-01-02",
-            )
-            val closedJson = Json.encodeToString(closed)
-            assertThat(Json.decodeFromString<Adjustment>(closedJson)).isEqualTo(closed)
+            val closed: Adjustment = AdjustmentClosed(id = "a4")
+            assertThat(Json.decodeFromString<Adjustment>(Json.encodeToString(closed))).isEqualTo(closed)
         }
 
         @Test

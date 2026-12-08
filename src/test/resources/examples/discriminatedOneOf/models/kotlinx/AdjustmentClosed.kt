@@ -9,18 +9,13 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-public data class NestedTransferInDE(
+public data class AdjustmentClosed(
   @SerialName("id")
   @get:NotNull
   public val id: String,
-  @SerialName("direction")
+  @SerialName("state")
   @get:NotNull
   @EncodeDefault
   @OptIn(ExperimentalSerializationApi::class)
-  public val direction: NestedTransferInDEDirection = NestedTransferInDEDirection.IN,
-  @SerialName("country")
-  @get:NotNull
-  @EncodeDefault
-  @OptIn(ExperimentalSerializationApi::class)
-  public val country: NestedTransferInDECountry = NestedTransferInDECountry.DE,
-) : NestedTransferIn
+  public val state: String = "closed",
+) : Adjustment
