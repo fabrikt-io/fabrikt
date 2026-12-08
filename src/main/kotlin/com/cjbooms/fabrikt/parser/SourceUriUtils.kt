@@ -1,6 +1,7 @@
 package com.cjbooms.fabrikt.parser
 
 import java.net.URI
+import java.net.URISyntaxException
 
 internal fun String.resolveAgainst(baseUri: URI): URI? {
     if (isEmpty()) return baseUri
@@ -15,3 +16,13 @@ internal fun URI.withFragment(fragment: String): URI {
 }
 
 internal fun URI.toAsciiUri(): URI = URI(toASCIIString())
+
+internal fun decodeJsonPointerFragment(fragment: String): String? {
+    val pointer =
+        try {
+            if ('%' in fragment) URI("#$fragment").fragment else fragment
+        } catch (_: URISyntaxException) {
+            return null
+        }
+    return pointer.takeIf { it.startsWith('/') }
+}

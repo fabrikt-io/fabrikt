@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.PrintStream
@@ -23,6 +24,75 @@ import kotlin.io.path.readText
 class CodeGenTest {
     @AfterEach
     fun resetSettings() = MutableSettings.updateSettings()
+
+    @ParameterizedTest
+    @ValueSource(booleans = [false, true])
+    fun `encoded external path item references generate the operation and response model`(
+        chained: Boolean,
+        @TempDir directory: Path,
+    ) {
+        ModelNameRegistry.clear()
+        Files.writeString(
+            directory.resolve("child.yaml"),
+            """
+            openapi: 3.0.3
+            info: { title: Child, version: '1' }
+            paths:
+              '/widgets/{id}':
+                get:
+                  operationId: getWidget
+                  parameters:
+                    - { name: id, in: path, required: true, schema: { type: string } }
+                  responses:
+                    '200':
+                      description: A widget
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            properties:
+                              label: { type: string }
+            """.trimIndent(),
+        )
+        val fragment = "#/paths/~1widgets~1%7Bid%7D"
+        val document = if (chained) "./nested/alias.yaml" else "./child.yaml"
+        val spec = directory.resolve("api.yaml")
+        val root =
+            """
+            openapi: 3.0.3
+            info: { title: Root, version: '1' }
+            paths:
+              '/widgets/{id}':
+                ${'$'}ref:
+            """.trimIndent()
+        Files.writeString(spec, "$root '$document$fragment'\n")
+        if (chained) {
+            val nested = Files.createDirectory(directory.resolve("nested"))
+            Files.writeString(nested.resolve("alias.yaml"), "$root '../child.yaml$fragment'\n")
+        }
+
+        CodeGen.main(
+            arrayOf(
+                "--base-package",
+                "com.example",
+                "--api-file",
+                spec.toString(),
+                "--output-directory",
+                directory.toString(),
+                "--targets",
+                "CLIENT",
+                "--targets",
+                "HTTP_MODELS",
+                "--http-client-target",
+                "OK_HTTP",
+            ),
+        )
+
+        val generated = directory.resolve("src/main/kotlin/com/example")
+        assertThat(generated.resolve("client/WidgetsClient.kt").readText())
+            .contains("fun getWidget(", "id: String", "ApiResponse<GetWidgetResponse>", "{id}")
+        assertThat(generated.resolve("models/GetWidgetResponse.kt").readText()).contains("val label: String?")
+    }
 
     @Test
     fun `the CLI defaults to kotlin time Instant and accepts the legacy option`() {
