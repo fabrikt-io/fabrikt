@@ -103,7 +103,7 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`okHttpClientNonNullResponsePayloads`](../src/test/resources/examples/okHttpClientNonNullResponsePayloads) | `api.yaml` | `client/` | Enforces non-null assertions on OkHttp response payload deserialization. |
 | [`okHttpClientPostWithoutRequestBody`](../src/test/resources/examples/okHttpClientPostWithoutRequestBody) | `api.yaml` | `client/` | Generates OkHttp POST methods for operations without request bodies. |
 | [`openFeignClient`](../src/test/resources/examples/openFeignClient) | `api.yaml` | `client/` | Generates OpenFeign annotated client interfaces and parameter encoders. |
-| [`springHttpInterfaceClient`](../src/test/resources/examples/springHttpInterfaceClient) | `api.yaml` | `client/` | Generates Spring HTTP Interface annotated client contracts (`@HttpExchange`). |
+| [`springHttpInterfaceClient`](../src/test/resources/examples/springHttpInterfaceClient) | `api.yaml` | `client/`, `spring_uri_builder_factory/` | Generates Spring HTTP Interface client contracts and covers per-call base URLs. |
 
 ## Controllers (Spring, Micronaut, Ktor)
 

@@ -71,6 +71,9 @@ enum class ClientCodeGenOptionType(
     DYNAMIC_BASE_URL(
         "This option makes ApiConfiguration.basePath empty, allowing you to set the base URL at runtime (only for Ktor clients)",
     ),
+    SPRING_URI_BUILDER_FACTORY(
+        "Adds a UriBuilderFactory argument to each operation for choosing the base URL per call (only for Spring HTTP Interface clients).",
+    ),
     OPENAPI_SECURITY(
         "Emits a scheme-agnostic security declaration (scheme dictionary, per-operation requirements) and a single header resolver",
     ),
