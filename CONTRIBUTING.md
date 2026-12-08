@@ -14,6 +14,7 @@ cd fabrikt/
 
 - **Bug fixes and small improvements** — open a PR directly.
 - **New features or significant changes** — open an issue first to discuss the approach.
+- **Documentation changes** — follow the tiered structure in [AGENTS.md](AGENTS.md): keep `README.md` high-level, put runtime details in `docs/features/`, and update `docs/examples.md` when touching test fixtures.
 
 AI coding agents: see [AGENTS.md](AGENTS.md) for build/test commands and the golden-file workflow.
 
@@ -42,3 +43,13 @@ Please use [GitHub Issues](https://github.com/fabrikt-io/fabrikt/issues). For ge
 1. Reduce your spec to the smallest fragment that triggers the problem and paste it in the issue
 2. Share the [playground](https://try.fabrikt.io) URL with the relevant options selected (the URL encodes the flags)
 3. Describe the expected output vs what was actually generated
+
+## Publishing (maintainers only)
+
+1. Open the [Releases page](https://github.com/fabrikt-io/fabrikt/releases).
+2. Select `Draft a new release`.
+3. Set the tag to a semantic version higher than the latest release tag.
+4. Select `Generate release notes` and verify that the tag and release version match.
+5. Select `Publish release`.
+
+GitHub Actions publishes the deployment to [Sonatype Central](https://central.sonatype.com/publishing/deployments). Log in to Sonatype to release or drop the deployment. Maven Central indexes the promoted release within about 30 minutes.
