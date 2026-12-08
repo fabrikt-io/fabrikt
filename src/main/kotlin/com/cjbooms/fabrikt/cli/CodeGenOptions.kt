@@ -323,13 +323,13 @@ enum class ValidationLibrary(
 enum class InstantLibrary(
     val description: String,
 ) : MaybeRequiringDependencies {
-    KOTLINX_INSTANT("Use `kotlinx.datetime` Instant in generated classes (default)") {
+    KOTLINX_INSTANT("Use `kotlinx.datetime` Instant in generated classes") {
         override fun requiredDependencies(): List<DependencyNotation> =
             listOf(
                 COMPILE.dependencyOf(VersionCatalogLibraries.kotlinx_datetime),
             )
     },
-    KOTLIN_TIME_INSTANT("Use `kotlin.time` Instant in generated classes"),
+    KOTLIN_TIME_INSTANT("Use `kotlin.time` Instant in generated classes (default)"),
     ;
 
     override fun toString() = "`${super.toString()}` - $description"
@@ -337,7 +337,7 @@ enum class InstantLibrary(
     override fun requiredDependencies(): List<DependencyNotation> = emptyList()
 
     companion object {
-        val default = KOTLINX_INSTANT
+        val default = KOTLIN_TIME_INSTANT
     }
 }
 

@@ -260,10 +260,12 @@ class CodeGenArgs {
 
     @Parameter(
         names = ["--instant-library"],
-        description = "Specify which Instant library to use in generated model classes for kotlinx.serialization. Default: KOTLINX_INSTANT",
+        description =
+            "Specify which Instant library to use in generated model classes for kotlinx.serialization. " +
+                "Default: KOTLIN_TIME_INSTANT",
         converter = InstantOptionConverter::class,
     )
-    var instantLibrary: InstantLibrary = InstantLibrary.KOTLINX_INSTANT
+    var instantLibrary: InstantLibrary = InstantLibrary.default
 
     @Parameter(
         names = ["--jackson-nullability-mode"],
