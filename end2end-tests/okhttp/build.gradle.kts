@@ -6,9 +6,11 @@ val fabrikt: Configuration by configurations.creating
 
 val generationDir = "$buildDir/generated"
 val apiFile = "${rootProject.projectDir}/src/test/resources/examples/okHttpClient/api.yaml"
+val queryGenerationDir = "$buildDir/generated-query"
+val queryApiFile = "${rootProject.projectDir}/src/test/resources/examples/queryOperation/api.yaml"
 
 sourceSets {
-    main { java.srcDirs("$generationDir/src/main/kotlin") }
+    main { java.srcDirs("$generationDir/src/main/kotlin", "$queryGenerationDir/src/main/kotlin") }
     test { java.srcDirs("$generationDir/src/test/kotlin") }
 }
 
@@ -54,9 +56,27 @@ tasks {
         dependsOn(":shadowJar")
     }
 
+    val generateQueryCode by creating(JavaExec::class) {
+        inputs.files(queryApiFile)
+        outputs.dir(queryGenerationDir)
+        outputs.cacheIf { true }
+        classpath = rootProject.files(fabriktCliJar)
+        mainClass.set("io.fabrikt.cli.CodeGen")
+        args = listOf(
+            "--output-directory", queryGenerationDir,
+            "--base-package", "com.example.query",
+            "--api-file", queryApiFile,
+            "--targets", "http_models",
+            "--targets", "client",
+        )
+        dependsOn(":jar")
+        dependsOn(":shadowJar")
+    }
+
     withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
         compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
         dependsOn(generateCode)
+        dependsOn(generateQueryCode)
     }
 
 
