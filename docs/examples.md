@@ -82,8 +82,8 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`sharedCompositionContracts`](../src/test/resources/examples/sharedCompositionContracts) | `api.yaml` | `models/` | Emits shared Kotlin interfaces for models sharing common properties via `allOf`. |
 | [`sharedCompositionExternal`](../src/test/resources/examples/sharedCompositionExternal) | `api.yaml` | `models/` | Generates shared composition interfaces referencing external specification files. |
 | [`sharedCompositionMappedContracts`](../src/test/resources/examples/sharedCompositionMappedContracts) | `api.yaml` | `models/` | Maps shared property contracts with custom property type mappings. |
-| [`sharedCompositionRefinements`](../src/test/resources/examples/sharedCompositionRefinements) | `api.yaml` | `models/` | Refines property types and constraints in specialized composed models. |
 | [`sharedCompositionProjections`](../src/test/resources/examples/sharedCompositionProjections) | `api.yaml` | `models/exclude_read_only/`, `models/exclude_write_only/` | Projects shared composition contracts onto request (`EXCLUDE_READ_ONLY`) and response (`EXCLUDE_WRITE_ONLY`) models. |
+| [`sharedCompositionRefinements`](../src/test/resources/examples/sharedCompositionRefinements) | `api.yaml` | `models/` | Refines property types and constraints in specialized composed models. |
 | [`sharedCompositionUnions`](../src/test/resources/examples/sharedCompositionUnions) | `api.yaml` | `models/` | Generates shared interfaces across unions of composed model types. |
 | [`singleAllOf`](../src/test/resources/examples/singleAllOf) | `api.yaml` | `models/` | Flattens single-element `allOf` schemas into standard Kotlin data classes. |
 | [`singletonHierarchyUnion`](../src/test/resources/examples/singletonHierarchyUnion) | `api.yaml` | `models/` | Generates intermediate `<Name>Contract` sealed interfaces for single-subtype unions in class trees. |

@@ -145,6 +145,7 @@ class OkHttpClientGeneratorTest {
 
     @Test
     fun `binary bodies are streamed when BYTEARRAY_AS_INPUTSTREAM is set`() {
+        MutableSettings.addOption(CodeGenTypeOverride.BYTEARRAY_AS_INPUTSTREAM)
         val packages = Packages("examples.binary")
         val sourceApi = SourceApi(readTextResource("/examples/binary/api.yaml"))
         val expected = "/examples/binary/bytearray_as_inputstream"

@@ -59,7 +59,7 @@ class GeneratedAnnotationTest {
             outputOptions = setOf(OutputOptionType.ADD_GENERATED_ANNOTATION),
             generationMetadata = GenerationMetadata(version = "27.0.1"),
         )
-        assertGoldenFiles(generate(), "clients/${target.name.lowercase()}")
+        assertGoldenFiles(generate(), "client/${target.name.lowercase()}")
     }
 
     @ParameterizedTest
