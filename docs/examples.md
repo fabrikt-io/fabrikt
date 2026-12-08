@@ -37,7 +37,7 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`externalPolymorphicDiscriminator`](../src/test/resources/examples/externalPolymorphicDiscriminator) | `api.yaml` | `models/` | Resolves polymorphic schemas referencing external discriminator definitions. |
 | [`faultTolerantEnums`](../src/test/resources/examples/faultTolerantEnums) | `api.yaml` | `models/` | Emits fallback unknown constants for extensible or fault-tolerant enum schemas. |
 | [`fileComment`](../src/test/resources/examples/fileComment) | `api.yaml` | `models/`, `client/`, `controllers/`, `add_generated_annotation/` | Adds a file header comment to generated files. `add_generated_annotation/` holds the `@Generated` output for every model, client, and controller target. |
-| [`frameworkModelAnnotations`](../src/test/resources/examples/frameworkModelAnnotations) | `api.yaml` | `models/<option>/` | Adds framework annotations for each model option: `QUARKUS_REFLECTION`, `MICRONAUT_INTROSPECTION`, `MICRONAUT_SERDEABLE`, `MICRONAUT_REFLECTION`. |
+| [`frameworkModelAnnotations`](../src/test/resources/examples/frameworkModelAnnotations) | `api.yaml` | `models/<option>/` | Adds framework annotations for each model option. `<option>` is the lowercase option constant: `QUARKUS_REFLECTION`, `MICRONAUT_INTROSPECTION`, `MICRONAUT_SERDEABLE`, `MICRONAUT_REFLECTION`. |
 | [`inLinedObject`](../src/test/resources/examples/inLinedObject) | `api.yaml` | `models/` | Generates models for inline object definitions inside parameters and responses. |
 | [`inlineErrorResponses`](../src/test/resources/examples/inlineErrorResponses) | `api.yaml` | `models/` | Generates typed response model classes for inline error schema definitions. |
 | [`inlineResponseObject`](../src/test/resources/examples/inlineResponseObject) | `api.yaml` | `models/` | Emits nested response data classes for unreferenced inline response bodies. |
@@ -137,7 +137,7 @@ Each entry links to the fixture directory and lists its input specification, gen
 | Directory | Spec Input | Key Generated Output | Description |
 |---|---|---|---|
 | [`arrays`](../src/test/resources/examples/arrays) | `api.yaml` | `models/`, `controllers/` | Generates typed list and set collections with array item schema constraints. |
-| [`binary`](../src/test/resources/examples/binary) | `api.yaml` | `models/`, `controllers/`, `bytearray_as_inputstream/` | Maps `format: binary` to `ByteArray`. `bytearray_as_inputstream/` holds the `InputStream` model, OkHttp client, and controller output. |
+| [`binary`](../src/test/resources/examples/binary) | `api.yaml` | `models/`, `controllers/`, `bytearray_as_inputstream/` | Maps `format: binary` to `ByteArray`. `bytearray_as_inputstream/` holds the `InputStream` OkHttp client, controller, and model output. |
 | [`boundedModelNameCollisions`](../src/test/resources/examples/boundedModelNameCollisions) | `api.yaml` | `models/`, `controllers/` | Disambiguates naming collisions between generated models and standard library classes. |
 | [`cookieParameters`](../src/test/resources/examples/cookieParameters) | `api.yaml` | `client/`, `controllers/`, `models/` | Binds and sends HTTP cookie parameters in client and controller interfaces. |
 | [`dependenciesGradle`](../src/test/resources/examples/dependenciesGradle) | — | `dependencies` | Emits Gradle dependency notation for libraries required by generated source code. |
