@@ -17,11 +17,19 @@ import com.reprezen.kaizen.oasparser.model3.SecurityRequirement
 import com.reprezen.kaizen.oasparser.model3.SecurityScheme
 import com.reprezen.kaizen.oasparser.model3.Server
 
+data class StringConstraints(
+    val format: String? = null,
+    val pattern: String? = null,
+    val minLength: Int? = null,
+    val maxLength: Int? = null,
+)
+
 data class SchemaSemantics(
     val isUninhabitable: Boolean = false,
     val hasMultipleNonNullTypes: Boolean = false,
     val declaredType: String? = null,
     val isNullable: Boolean? = null,
+    val propertyNameConstraints: StringConstraints? = null,
 )
 
 /**
@@ -106,6 +114,8 @@ class OpenApiSchema(
     val maxItems: Int? get() = kaizen.maxItems
     val minProperties: Int? get() = kaizen.minProperties
     val maxProperties: Int? get() = kaizen.maxProperties
+    val stringConstraints: StringConstraints get() = StringConstraints(format, pattern, minLength, maxLength)
+    val propertyNameConstraints: StringConstraints? get() = schemaSemanticsAt(jsonPathFromRoot).propertyNameConstraints
     val example: Any? get() = kaizen.example
     val title: String? get() = kaizen.title
     val description: String? get() = kaizen.description

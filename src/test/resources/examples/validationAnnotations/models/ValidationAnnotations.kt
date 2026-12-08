@@ -3,6 +3,7 @@ package examples.validationAnnotations.models
 import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.DecimalMax
 import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
@@ -48,4 +49,8 @@ public data class ValidationAnnotations(
   )
   public val friends:
       List<@Pattern(regexp = "[\\s\\S]*(?:^[a-zA-Z]+\\z)[\\s\\S]*") @Size(min = 2, max = 10) String>,
+  @param:JsonProperty("email")
+  @get:JsonProperty("email")
+  @get:Email
+  public val email: String? = null,
 )

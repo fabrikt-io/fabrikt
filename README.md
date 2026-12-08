@@ -389,6 +389,10 @@ The team that built the first version of this tool initially contributed to the 
 This project was started by engineers from [Zalando Tech](https://opensource.zalando.com/) and is battle-tested heavily in production there.
 
 
+A `String` with `format: email` receives `@Email`. A map property receives `@Size` for its `minProperties` and `maxProperties`. A `propertyNames` schema adds `@Pattern` and `@Size` to the map key type, e.g. `Map<@Pattern(...) String, String?>`. Map key annotations require the same compiler flag.
+
+Spring and Micronaut controllers give an array parameter `@Size` for its `minItems` and `maxItems`. Ktor controllers do not emit parameter validation annotations.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for build instructions, golden-file test workflows, and publishing guidelines.

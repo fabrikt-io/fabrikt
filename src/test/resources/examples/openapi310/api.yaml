@@ -70,3 +70,17 @@ components:
       properties:
         untyped_array:
           type: array
+    ContainsConstrainedMap:
+      type: object
+      required:
+        - labels
+      properties:
+        labels:
+          type: object
+          minProperties: 1
+          maxProperties: 64
+          propertyNames:
+            pattern: '^[a-z][a-z0-9-]*$'
+            maxLength: 63
+          additionalProperties:
+            type: string

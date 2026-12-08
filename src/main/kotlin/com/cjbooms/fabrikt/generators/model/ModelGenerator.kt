@@ -177,15 +177,17 @@ class ModelGenerator(
                         }
                     }
 
-                    is KotlinTypeInfo.Map ->
+                    is KotlinTypeInfo.Map -> {
+                        val keyType = mapKeyType(schema, validationAnnotations)
                         when (val paramType = typeInfo.parameterizedType) {
-                            is KotlinTypeInfo.UntypedObjectAdditionalProperties -> createMapOfMapsStringToStringAny()
+                            is KotlinTypeInfo.UntypedObjectAdditionalProperties -> createMapOfMapsStringToStringAny(keyType)
                             is KotlinTypeInfo.UnknownAdditionalProperties ->
                                 createMapOfStringToType(
                                     toClassName(
                                         basePackage,
                                         paramType,
                                     ),
+                                    keyType,
                                 )
 
                             is KotlinTypeInfo.GeneratedTypedAdditionalProperties ->
@@ -194,6 +196,7 @@ class ModelGenerator(
                                         basePackage,
                                         paramType,
                                     ).withContainerElementAnnotations(paramType, validationAnnotations),
+                                    keyType,
                                 )
 
                             else ->
@@ -208,10 +211,12 @@ class ModelGenerator(
                                             ),
                                             paramType,
                                         ).withContainerElementAnnotations(paramType, validationAnnotations),
+                                    keyType,
                                 )
                         }
+                    }
 
-                    is KotlinTypeInfo.UntypedObject -> createMapOfStringToType(className)
+                    is KotlinTypeInfo.UntypedObject -> createMapOfStringToType(className, mapKeyType(schema, validationAnnotations))
                     is KotlinTypeInfo.UnknownAdditionalProperties -> createMutableMapOfStringToType(className)
                     is KotlinTypeInfo.UntypedObjectAdditionalProperties -> createMutableMapOfStringToType(className)
                     is KotlinTypeInfo.GeneratedTypedAdditionalProperties -> createMutableMapOfStringToType(className)
@@ -246,12 +251,20 @@ class ModelGenerator(
                     ?.run {
                         containerElementAnnotations(elementInfo) +
                             if (elementInfo == KotlinTypeInfo.Text && schema != null) {
-                                stringConstraints(schema.pattern, schema.minLength, schema.maxLength)
+                                stringConstraints(schema.stringConstraints)
                             } else {
                                 emptyList()
                             }
                     }.orEmpty()
             return if (extra.isEmpty()) this else copy(annotations = annotations + extra)
+        }
+
+        private fun mapKeyType(
+            schema: Schema?,
+            validationAnnotations: ValidationAnnotations?,
+        ): TypeName {
+            val keyAnnotations = schema?.propertyNameConstraints?.let { validationAnnotations?.stringConstraints(it) }.orEmpty()
+            return String::class.asTypeName().copy(annotations = keyAnnotations)
         }
 
         private fun toClassName(
