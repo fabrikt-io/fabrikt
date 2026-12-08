@@ -1,7 +1,12 @@
 # Fabrikt — Agent Instructions
 
 Fabrikt fabricates Kotlin code from OpenAPI 3 specifications. Kotlin, JVM 17, Gradle wrapper.
-User-facing docs, CLI options, and feature lists live in README.md — reference it, never copy from it.
+## Documentation policy
+
+- `README.md`: High-level overview, coordinates, quick start, CLI options table, and navigation links. Never add feature deep-dives to `README.md`; add or update a guide in `docs/features/` and add one row to the README table.
+- `docs/features/`: Deep-dive guides for complex runtime capabilities (authentication, multipart, composition & polymorphism, controllers). Keep option syntax concise; do not duplicate CLI option descriptions.
+- `docs/examples.md`: Categorized index of living golden examples in `src/test/resources/examples/`. Whenever adding, renaming, or removing an example directory, you must update `docs/examples.md`.
+- Golden files (`src/test/resources/examples/`): The authoritative source of truth for generated code output.
 
 ## First-time setup
 
@@ -50,7 +55,7 @@ Tests compare generated code against `src/test/resources/examples/`; never edit 
 
 The goal is always generating code that compiles, not rejecting imperfect input. When input — a schema, a spec, or a preprocessing step applied to either — is malformed, contradictory, incomplete, or unparseable, degrade safely and log a warning; never fail generation for that alone. Reserve throwing (`ParameterException`) for genuine same-invocation conflicts with no safe resolution — e.g. two schemas that would collide on the same generated name — not for "the input didn't give me enough information."
 
-A warning reports a guess Fabrikt made about the input. It must say what was assumed and how to override it. A valid, unambiguous spec whose Kotlin representation is broader than declared is not a guess: document that limitation in README and the release notes instead. Derive every warning where the decision is made; a diagnostic that needs a document-wide pre-pass or a second copy of a resolution rule belongs in documentation.
+A warning reports a guess Fabrikt made about the input. It must say what was assumed and how to override it. A valid, unambiguous spec whose Kotlin representation is broader than declared is not a guess: document that limitation in the relevant `docs/features/` guide and release notes, linking to the regression test fixture, rather than appending paragraphs to `README.md`. Derive every warning where the decision is made; a diagnostic that needs a document-wide pre-pass or a second copy of a resolution rule belongs in documentation.
 
 ## Working in the codegen pipeline
 
@@ -118,7 +123,7 @@ Keep fixture specs minimal. Declare only the schemas the behavior needs, and nev
 
 ## Boundaries
 
-- Always: run `./gradlew build` before declaring done; review the full golden-file diff before committing regenerated examples.
+- Always: run `./gradlew build` before declaring done; review the full golden-file diff before committing regenerated examples; verify internal markdown links when documentation is modified.
 - Comments: prefer a readable function/variable name over a comment; write one only when no name can carry the intent (e.g. a non-obvious external contract, a constraint that would otherwise silently regress). When a comment is necessary, keep it terse and describe current functionality — never narrate history, prior attempts, or why an old approach was rejected. This applies to KDoc, inline comments, and test comments alike.
 - Ask first: changes that alter output for existing specs, add a new example directory, add dependencies, change `.github/workflows/`, or touch `playground/` build config. Adding runtime verification tests to existing `end2end-tests/` modules is permitted.
 - Never: commit with `SHOULD_OVERWRITE_EXAMPLES = true`; hand-edit files under `src/test/resources/examples/`; flip the overwrite flag to silence an unexpected failure; commit secrets or signing keys.
