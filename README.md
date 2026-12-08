@@ -322,8 +322,6 @@ This section documents the available CLI parameters for controlling what gets ge
 
 To add an annotation to every generated HTTP model type, repeat `--http-model-additional-annotations` with a fully qualified class name, for example `--http-model-additional-annotations com.example.DiffBuilder`. The annotation must need no arguments and be available to the project compiling the generated code. Without this option, generated models are unchanged.
 
-For kotlinx.serialization, `date-time` fields use `kotlin.time.Instant` by default. To keep the previous generated type, pass `--instant-library KOTLINX_INSTANT`.
-
 Usage: <main class> [options]
 | Parameter                               | Description |
 | --------------------------------------- | --------------------------------------- |
