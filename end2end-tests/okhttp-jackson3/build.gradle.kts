@@ -91,7 +91,7 @@ tasks {
         dependsOn(":shadowJar")
     }
     val generateCompositionRequestProjectionCode by creating(JavaExec::class) {
-        val spec = "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionRequestProjection/api.yaml"
+        val spec = "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionProjections/api.yaml"
         inputs.files(spec)
         outputs.dir(compositionRequestProjectionGenerationDir)
         classpath = rootProject.files(fabriktCliJar)
@@ -109,7 +109,7 @@ tasks {
         dependsOn(":shadowJar")
     }
     val generateCompositionResponseProjectionCode by creating(JavaExec::class) {
-        val spec = "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionResponseProjection/api.yaml"
+        val spec = "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionProjections/api.yaml"
         inputs.files(spec)
         outputs.dir(compositionResponseProjectionGenerationDir)
         classpath = rootProject.files(fabriktCliJar)

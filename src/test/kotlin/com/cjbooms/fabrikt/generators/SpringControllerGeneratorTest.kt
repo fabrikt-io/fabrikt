@@ -304,12 +304,12 @@ class SpringControllerGeneratorTest {
     @Test
     fun `ensure generates ByteArrayStream body parameter and response for string with format binary`() {
         MutableSettings.addOption(CodeGenTypeOverride.BYTEARRAY_AS_INPUTSTREAM)
-        val api = SourceApi(readTextResource("/examples/byteArrayStream/api.yaml"))
+        val api = SourceApi(readTextResource("/examples/binary/api.yaml"))
         val controllers =
             SpringControllerInterfaceGenerator(Packages(basePackage), api, JavaxValidationAnnotations)
                 .generate()
                 .toSingleFile()
-        val expectedControllers = "/examples/byteArrayStream/controllers/spring/Controllers.kt"
+        val expectedControllers = "/examples/binary/bytearray_as_inputstream/controllers/spring/Controllers.kt"
 
         assertThatGenerated(controllers.trim()).isEqualTo(expectedControllers)
     }

@@ -25,28 +25,28 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.EnumSource
-import org.junit.jupiter.params.provider.ValueSource
 import java.nio.file.Path
 
 class GeneratedAnnotationTest {
+    private val goldenRoot = "/examples/fileComment/add_generated_annotation"
+
     @BeforeEach
     fun resetNames() = ModelNameRegistry.clear()
 
     @AfterEach
     fun resetSettings() = MutableSettings.updateSettings()
 
-    @ParameterizedTest
-    @ValueSource(strings = ["generatedAnnotation"])
-    fun `models and enum companions match golden files`(example: String) {
+    @Test
+    fun `models and enum companions match golden files`() {
         MutableSettings.updateSettings(
             genTypes = setOf(CodeGenerationType.HTTP_MODELS),
             outputOptions = setOf(OutputOptionType.ADD_GENERATED_ANNOTATION),
             generationMetadata = GenerationMetadata(version = "27.0.1"),
         )
-        val files = generate(example)
+        val files = generate()
         assertThat(files.keys).containsExactlyInAnyOrder("Pet", "PetType")
         files.forEach { (name, content) ->
-            assertThatGenerated(Linter.lintString(content)).isEqualTo("/examples/$example/models/$name.kt")
+            assertThatGenerated(Linter.lintString(content)).isEqualTo("$goldenRoot/models/$name.kt")
         }
     }
 
@@ -97,7 +97,7 @@ class GeneratedAnnotationTest {
     @ParameterizedTest
     @EnumSource(ClientCodeGenTargetType::class)
     fun `internal clients include internal supporting declarations`(target: ClientCodeGenTargetType) {
-        listOf("generatedAnnotation", "multipartClientParts").forEach { example ->
+        listOf("fileComment", "multipartClientParts").forEach { example ->
             MutableSettings.updateSettings(genTypes = setOf(CodeGenerationType.CLIENT), clientTarget = target)
             val publicFiles = generate(example)
             MutableSettings.updateSettings(
@@ -139,12 +139,12 @@ class GeneratedAnnotationTest {
         directory: String,
     ) {
         assertGeneratedDeclarationsAnnotated(files)
-        val examplePath = Path.of("src/test/resources/examples/generatedAnnotation")
+        val examplePath = Path.of("src/test/resources$goldenRoot")
         val modelFileNames = getFileNamesInFolder(examplePath.resolve("models")).toSet()
         files.forEach { (name, content) ->
             val expectedDirectory = if ("$name.kt" in modelFileNames) "models" else directory
             assertThatGenerated(Linter.lintString(content))
-                .isEqualTo("/examples/generatedAnnotation/$expectedDirectory/$name.kt")
+                .isEqualTo("$goldenRoot/$expectedDirectory/$name.kt")
         }
         val generatedFiles = files.mapKeys { "${it.key}.kt" }
         listOf("models", directory).forEach {
@@ -169,7 +169,7 @@ class GeneratedAnnotationTest {
         }
     }
 
-    private fun generate(example: String = "generatedAnnotation"): Map<String, String> =
+    private fun generate(example: String = "fileComment"): Map<String, String> =
         CodeGenerator(
             Packages("com.example"),
             SourceApi(readTextResource("/examples/$example/api.yaml")),

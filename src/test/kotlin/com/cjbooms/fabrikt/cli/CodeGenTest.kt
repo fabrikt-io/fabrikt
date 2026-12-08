@@ -29,7 +29,7 @@ class CodeGenTest {
         @TempDir directory: Path,
     ) {
         val spec = directory.resolve("api.yaml")
-        Files.writeString(spec, readTextResource("/examples/generatedAnnotation/api.yaml"))
+        Files.writeString(spec, readTextResource("/examples/fileComment/api.yaml"))
         ModelNameRegistry.clear()
         CodeGen.main(
             arrayOf(
