@@ -59,8 +59,8 @@ class CodeGenerator(
             when (MutableSettings.clientTarget) {
                 ClientCodeGenTargetType.OK_HTTP -> OkHttpClientGenerator(packages, sourceApi, srcPath)
                 ClientCodeGenTargetType.OPEN_FEIGN -> OpenFeignInterfaceGenerator(packages, sourceApi)
-                ClientCodeGenTargetType.SPRING_HTTP_INTERFACE -> SpringHttpInterfaceGenerator(packages, sourceApi)
-                ClientCodeGenTargetType.KTOR -> KtorClientGenerator(packages, sourceApi)
+                ClientCodeGenTargetType.SPRING_HTTP_INTERFACE -> SpringHttpInterfaceGenerator(packages, sourceApi, srcPath)
+                ClientCodeGenTargetType.KTOR -> KtorClientGenerator(packages, sourceApi, srcPath)
             }
         val options = MutableSettings.clientOptions
         val clientFiles = clientGenerator.generate(options).files
