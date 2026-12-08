@@ -10,6 +10,8 @@ For Jackson 2 and 3, a direct reference in a model property, request body, respo
 
 In legacy `allOf` hierarchies, a parent schema defines the discriminator property and mappings, child schemas inherit that discriminator by merging the parent with custom properties via `allOf`, and union schemas reference the child schemas via `oneOf`. Fabrikt detects this hierarchy and generates a parent class (sealed, or `open` when the parent is itself a registered discriminator subtype) with subclass implementations inheriting the discriminator. See [`polymorphicModels`](../../src/test/resources/examples/polymorphicModels/models/) for complete generated code.
 
+A discriminated parent whose `oneOf` lists schemas that extend it through `allOf` generates as that parent class, so, like any `allOf` hierarchy, it also accepts descendants that the `oneOf` omits. When the variants cannot form one hierarchy, Fabrikt generates the parent without polymorphism and logs a warning.
+
 ## Undeclared Object Properties (Additional Properties)
 
 `--additional-properties UNLESS_EXPLICITLY_DISABLED` applies the OpenAPI and JSON Schema default for absent `additionalProperties` to every serialization library. Explicit typed declarations and `false` retain their behavior. The default, `ONLY_WHEN_REQUESTED`, preserves existing generated output. See living fixtures in [`additionalProperties`](../../src/test/resources/examples/additionalProperties/).
