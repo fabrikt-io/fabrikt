@@ -1,7 +1,10 @@
 package com.cjbooms.fabrikt.model
 
+import com.cjbooms.fabrikt.model.PropertyInfo.AdditionalProperties
 import com.cjbooms.fabrikt.util.NormalisedString.camelCase
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.allOfAncestors
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.allOfOrAnyOfAncestors
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.hasAdditionalProperties
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterface
 
 internal class SchemaCompositionRelationships(
@@ -42,15 +45,33 @@ internal class SchemaCompositionRelationships(
     fun conflictingPropertyKeys(schema: OpenApiSchema): Set<String> =
         propertyConflicts[schema.jsonReference] ?: propertyCollisions(listOf(schema) + schema.allOfAncestors())
 
-    private fun propertyCollisions(schemas: Collection<OpenApiSchema>): Set<String> =
-        schemas
+    private fun propertyCollisions(schemas: Collection<OpenApiSchema>): Set<String> {
+        val keysByName =
+            schemas
+                .flatMap { it.properties.keys }
+                .distinct()
+                .groupBy { it.camelCase() }
+        val conflicts =
+            keysByName.values
+                .filter { it.size > 1 }
+                .flatten()
+                .toMutableSet()
+        val anyOfMembers =
+            schemas
+                .flatMap { it.anyOfSchemas }
+                .flatMap { listOf(it) + it.allOfOrAnyOfAncestors() }
+        val mapNames = keysByName.keys.filterTo(mutableSetOf(), additionalPropertiesNames::matches)
+        anyOfMembers
             .flatMap { it.properties.keys }
-            .distinct()
-            .groupBy { it.camelCase() }
-            .values
-            .filter { it.size > 1 }
-            .flatten()
-            .toSet()
+            .map { it.camelCase() }
+            .filterTo(mapNames, additionalPropertiesNames::matches)
+        if (mapNames.isNotEmpty() && (schemas + anyOfMembers).any { it.hasAdditionalProperties() }) {
+            conflicts.addAll(mapNames)
+        }
+        return conflicts
+    }
+
+    private val additionalPropertiesNames = Regex("${AdditionalProperties.DEFAULT_NAME}(Extra)*")
 
     fun contractComponents(additionalMembers: Collection<OpenApiSchema> = emptyList()): List<OpenApiSchema> =
         (components.values + additionalMembers)

@@ -10,6 +10,30 @@ components:
         properties:
           type: string
       additionalProperties: true
+    ExtrasParent:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          type: string
+      additionalProperties: true
+      discriminator:
+        propertyName: kind
+        mapping:
+          child: '#/components/schemas/ExtrasChild'
+    ExtrasChild:
+      allOf:
+        - $ref: '#/components/schemas/ExtrasParent'
+        - type: object
+          required:
+            - properties
+            - propertiesExtra
+          properties:
+            properties:
+              type: string
+            propertiesExtra:
+              type: string
     Result:
       type: object
       required:

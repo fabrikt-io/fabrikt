@@ -21,7 +21,7 @@ public data class DeclaredPropertiesWithExtras(
   @get:NotNull
   public val properties: String,
   @Transient
-  public val additionalProperties: MutableMap<String, JsonElement> = mutableMapOf(),
+  public val propertiesExtra: MutableMap<String, JsonElement> = mutableMapOf(),
 ) {
-  public object Serializer : KSerializer<DeclaredPropertiesWithExtras> by AdditionalPropertiesSerializer(DeclaredPropertiesWithExtras.generatedSerializer(), DeclaredPropertiesWithExtras::additionalProperties)
+  public object Serializer : KSerializer<DeclaredPropertiesWithExtras> by AdditionalPropertiesSerializer(DeclaredPropertiesWithExtras.generatedSerializer(), DeclaredPropertiesWithExtras::propertiesExtra)
 }

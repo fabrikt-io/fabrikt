@@ -19,13 +19,13 @@ public data class DeclaredPropertiesWithExtras(
   public val properties: String,
   @get:JsonIgnore
   @param:JsonProperty("__properties__")
-  public val additionalProperties: MutableMap<String, Any?> = mutableMapOf(),
+  public val propertiesExtra: MutableMap<String, Any?> = mutableMapOf(),
 ) {
   @JsonAnyGetter
-  public fun `get`(): Map<String, Any?> = additionalProperties
+  public fun `get`(): Map<String, Any?> = propertiesExtra
 
   @JsonAnySetter
   public fun `set`(name: String, `value`: Any?) {
-    additionalProperties[name] = value
+    propertiesExtra[name] = value
   }
 }
