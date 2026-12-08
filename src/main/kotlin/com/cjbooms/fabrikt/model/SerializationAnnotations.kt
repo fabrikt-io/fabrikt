@@ -68,6 +68,20 @@ sealed interface SerializationAnnotations {
         subTypes: List<TypeName>,
     ): TypeSpec.Builder
 
+    /**
+     * Whether nested multi-discriminator `oneOf` sealed interfaces should emit a custom
+     * content-based polymorphic serializer instead of class-discriminator annotations.
+     */
+    val supportsContentPolymorphicSerializer: Boolean
+        get() = false
+
+    fun addContentPolymorphicSerializer(
+        typeSpecBuilder: TypeSpec.Builder,
+        modelType: ClassName,
+        discriminatorPropertyName: String,
+        mappings: Map<String, TypeName>,
+    ): TypeSpec.Builder = typeSpecBuilder
+
     fun addSubtypeMappingAnnotation(
         typeSpecBuilder: TypeSpec.Builder,
         mapping: String,

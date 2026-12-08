@@ -11,20 +11,27 @@ import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.asClassName
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonContentPolymorphicSerializer
 import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
 
 object KotlinxSerializationAnnotations : SerializationAnnotations {
     private const val DEFAULT_JSON_CLASS_DISCRIMINATOR = "type"
     private const val FAULT_TOLERANT_ENUM_SERIALIZER_NAME = "Serializer"
+    private const val CONTENT_POLYMORPHIC_SERIALIZER_NAME = "Serializer"
+
+    override val supportsContentPolymorphicSerializer = true
 
     /**
      * Polymorphic class discriminators are added as annotations in kotlinx serialization.
@@ -155,6 +162,60 @@ object KotlinxSerializationAnnotations : SerializationAnnotations {
         typeSpecBuilder: TypeSpec.Builder,
         subTypes: List<TypeName>,
     ) = typeSpecBuilder // not applicable — kotlinx requires a class discriminator field
+
+    override fun addContentPolymorphicSerializer(
+        typeSpecBuilder: TypeSpec.Builder,
+        modelType: ClassName,
+        discriminatorPropertyName: String,
+        mappings: Map<String, TypeName>,
+    ): TypeSpec.Builder {
+        val serializerType = modelType.nestedClass(CONTENT_POLYMORPHIC_SERIALIZER_NAME)
+        val jsonObjectMember = MemberName("kotlinx.serialization.json", "jsonObject")
+        val jsonPrimitiveMember = MemberName("kotlinx.serialization.json", "jsonPrimitive")
+        val contentOrNullMember = MemberName("kotlinx.serialization.json", "contentOrNull")
+
+        val groupedMappings = linkedMapOf<TypeName, MutableList<String>>()
+        mappings.forEach { (key, type) ->
+            groupedMappings.getOrPut(type) { mutableListOf() }.add(key)
+        }
+
+        val selectDeserializer =
+            FunSpec
+                .builder("selectDeserializer")
+                .addModifiers(KModifier.OVERRIDE)
+                .addParameter("element", JsonElement::class)
+                .returns(DeserializationStrategy::class.asClassName().parameterizedBy(modelType))
+                .beginControlFlow(
+                    "return when (val discriminator = element.%M[%S]?.%M?.%M)",
+                    jsonObjectMember,
+                    discriminatorPropertyName,
+                    jsonPrimitiveMember,
+                    contentOrNullMember,
+                ).apply {
+                    groupedMappings.forEach { (targetType, keys) ->
+                        val keyFormat = keys.joinToString(", ") { "%S" }
+                        addStatement("$keyFormat -> %T.serializer()", *(keys + targetType).toTypedArray())
+                    }
+                    addStatement(
+                        "else -> throw %T(%S + discriminator)",
+                        SerializationException::class,
+                        "Unknown $discriminatorPropertyName: ",
+                    )
+                }.endControlFlow()
+                .build()
+
+        val serializer =
+            TypeSpec
+                .objectBuilder(serializerType)
+                .superclass(JsonContentPolymorphicSerializer::class.asClassName().parameterizedBy(modelType))
+                .addSuperclassConstructorParameter("%T::class", modelType)
+                .addFunction(selectDeserializer)
+                .build()
+
+        return typeSpecBuilder
+            .addAnnotation(serializerAnnotation(serializerType))
+            .addType(serializer)
+    }
 
     override fun addSubtypeMappingAnnotation(
         typeSpecBuilder: TypeSpec.Builder,

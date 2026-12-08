@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
@@ -25,6 +26,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.stream.Stream
+import kotlin.io.path.writeText
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KotlinSerializationModelGeneratorTest {
@@ -286,5 +288,233 @@ class KotlinSerializationModelGeneratorTest {
         }
 
         tempDirectory.toFile().deleteRecursively()
+    }
+
+    @Test
+    fun `nested multi-discriminator oneOf generates JsonContentPolymorphicSerializer and preserves discriminator properties`() {
+        val spec =
+            """
+            openapi: 3.1.0
+            info:
+              title: Nested oneOf
+              version: 1.0.0
+            paths: {}
+            components:
+              schemas:
+                Shipment:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInbound'
+                    - ${'$'}ref: '#/components/schemas/ShipmentOutbound'
+                  discriminator:
+                    propertyName: direction
+                    mapping:
+                      inbound: '#/components/schemas/ShipmentInbound'
+                      outbound: '#/components/schemas/ShipmentOutbound'
+                ShipmentInbound:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundDraft'
+                  discriminator:
+                    propertyName: stage
+                    mapping:
+                      draft: '#/components/schemas/ShipmentInboundDraft'
+                ShipmentInboundDraft:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundDraftEu'
+                  discriminator:
+                    propertyName: region
+                    mapping:
+                      eu: '#/components/schemas/ShipmentInboundDraftEu'
+                ShipmentOutbound:
+                  type: object
+                  required: [id, direction]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                ShipmentInboundDraftEu:
+                  type: object
+                  required: [id, direction, stage, region]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                    stage: { type: string }
+                    region: { type: string }
+            """.trimIndent()
+
+        val models = ModelGenerator(Packages("examples.nested"), SourceApi(spec)).generate()
+        val filesByName = models.files.associate { it.name to it.toString() }
+
+        assertThat(filesByName["Shipment"])
+            .contains("@Serializable(with = Shipment.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<Shipment>(Shipment::class)")
+            .contains("\"inbound\" -> ShipmentInbound.serializer()")
+            .contains("\"outbound\" -> ShipmentOutbound.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInbound"])
+            .contains("@Serializable(with = ShipmentInbound.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInbound>(ShipmentInbound::class)")
+            .contains("\"draft\" -> ShipmentInboundDraft.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundDraft"])
+            .contains("@Serializable(with = ShipmentInboundDraft.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInboundDraft>(ShipmentInboundDraft::class)")
+            .contains("\"eu\" -> ShipmentInboundDraftEu.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundDraftEu"])
+            .doesNotContain("@SerialName(\"eu\")")
+            .contains("direction: String = \"inbound\"")
+            .contains("stage: String = \"draft\"")
+            .contains("region: String = \"eu\"")
+            .contains("@EncodeDefault")
+
+        assertThat(filesByName["ShipmentOutbound"])
+            .doesNotContain("@SerialName(\"outbound\")")
+            .contains("direction: String = \"outbound\"")
+            .contains("@EncodeDefault")
+    }
+
+    @Test
+    fun `nested discriminated oneOf in external file uses JsonContentPolymorphicSerializer`(
+        @TempDir tempDir: Path,
+    ) {
+        MutableSettings.updateSettings(
+            genTypes = setOf(CodeGenerationType.HTTP_MODELS),
+            serializationLibrary = SerializationLibrary.KOTLINX_SERIALIZATION,
+        )
+
+        val externalSpec =
+            """
+            openapi: 3.0.3
+            info:
+              title: External Shipments
+              version: 1.0.0
+            paths: {}
+            components:
+              schemas:
+                Shipment:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInbound'
+                    - ${'$'}ref: '#/components/schemas/ShipmentOutbound'
+                  discriminator:
+                    propertyName: direction
+                    mapping:
+                      inbound: '#/components/schemas/ShipmentInbound'
+                      outbound: '#/components/schemas/ShipmentOutbound'
+                ShipmentInbound:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundDraft'
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundScheduled'
+                  discriminator:
+                    propertyName: stage
+                    mapping:
+                      draft: '#/components/schemas/ShipmentInboundDraft'
+                      scheduled: '#/components/schemas/ShipmentInboundScheduled'
+                ShipmentInboundDraft:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundDraftEu'
+                  discriminator:
+                    propertyName: region
+                    mapping:
+                      eu: '#/components/schemas/ShipmentInboundDraftEu'
+                ShipmentInboundScheduled:
+                  oneOf:
+                    - ${'$'}ref: '#/components/schemas/ShipmentInboundScheduledEu'
+                  discriminator:
+                    propertyName: region
+                    mapping:
+                      eu: '#/components/schemas/ShipmentInboundScheduledEu'
+                ShipmentOutbound:
+                  type: object
+                  required: [id, direction]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                ShipmentInboundDraftEu:
+                  type: object
+                  required: [id, direction, stage, region]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                    stage: { type: string }
+                    region: { type: string }
+                ShipmentInboundScheduledEu:
+                  type: object
+                  required: [id, direction, stage, region]
+                  properties:
+                    id: { type: string }
+                    direction: { type: string }
+                    stage: { type: string }
+                    region: { type: string }
+            """.trimIndent()
+
+        val mainSpec =
+            """
+            openapi: 3.0.3
+            info:
+              title: Main API
+              version: 1.0.0
+            paths: {}
+            components:
+              schemas:
+                ShipmentEnvelope:
+                  type: object
+                  required: [shipment]
+                  properties:
+                    shipment:
+                      ${'$'}ref: 'external.yaml#/components/schemas/Shipment'
+            """.trimIndent()
+
+        tempDir.resolve("external.yaml").writeText(externalSpec)
+        val apiFile = tempDir.resolve("api.yaml").also { it.writeText(mainSpec) }
+
+        val models = ModelGenerator(Packages("examples.nested.external"), SourceApi(mainSpec, apiFile.toUri())).generate()
+        val filesByName = models.files.associate { it.name to it.toString() }
+
+        assertThat(filesByName["Shipment"])
+            .contains("@Serializable(with = Shipment.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<Shipment>(Shipment::class)")
+            .contains("\"inbound\" -> ShipmentInbound.serializer()")
+            .contains("\"outbound\" -> ShipmentOutbound.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInbound"])
+            .contains("@Serializable(with = ShipmentInbound.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInbound>(ShipmentInbound::class)")
+            .contains("\"draft\" -> ShipmentInboundDraft.serializer()")
+            .contains("\"scheduled\" -> ShipmentInboundScheduled.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundDraft"])
+            .contains("@Serializable(with = ShipmentInboundDraft.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInboundDraft>(ShipmentInboundDraft::class)")
+            .contains("\"eu\" -> ShipmentInboundDraftEu.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundScheduled"])
+            .contains("@Serializable(with = ShipmentInboundScheduled.Serializer::class)")
+            .contains("JsonContentPolymorphicSerializer<ShipmentInboundScheduled>(ShipmentInboundScheduled::class)")
+            .contains("\"eu\" -> ShipmentInboundScheduledEu.serializer()")
+            .doesNotContain("JsonClassDiscriminator")
+
+        assertThat(filesByName["ShipmentInboundDraftEu"])
+            .doesNotContain("@SerialName(\"eu\")")
+            .contains("direction: String = \"inbound\"")
+            .contains("stage: String = \"draft\"")
+            .contains("region: String = \"eu\"")
+            .contains("@EncodeDefault")
+
+        assertThat(filesByName["ShipmentInboundScheduledEu"])
+            .doesNotContain("@SerialName(\"eu\")")
+            .contains("direction: String = \"inbound\"")
+            .contains("stage: String = \"scheduled\"")
+            .contains("region: String = \"eu\"")
+            .contains("@EncodeDefault")
+
+        assertThat(filesByName["ShipmentOutbound"])
+            .doesNotContain("@SerialName(\"outbound\")")
+            .contains("direction: String = \"outbound\"")
+            .contains("@EncodeDefault")
     }
 }
