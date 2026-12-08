@@ -4,7 +4,7 @@ import com.fasterxml.jackson.`annotation`.JsonProperty
 import jakarta.validation.constraints.NotNull
 import kotlin.String
 
-public data class NestedTransferInDE(
+public data class ShipmentInboundScheduledEu(
   @param:JsonProperty("id")
   @get:JsonProperty("id")
   @get:NotNull
@@ -12,9 +12,13 @@ public data class NestedTransferInDE(
   @param:JsonProperty("direction")
   @get:JsonProperty("direction")
   @get:NotNull
-  public val direction: NestedTransferInDEDirection,
-  @get:JsonProperty("country")
+  public val direction: String,
+  @param:JsonProperty("stage")
+  @get:JsonProperty("stage")
   @get:NotNull
-  @param:JsonProperty("country")
-  public val country: NestedTransferInDECountry = NestedTransferInDECountry.DE,
-) : NestedTransferIn
+  public val stage: String,
+  @get:JsonProperty("region")
+  @get:NotNull
+  @param:JsonProperty("region")
+  public val region: String = "eu",
+) : ShipmentInboundScheduled

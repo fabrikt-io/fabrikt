@@ -570,68 +570,114 @@ components:
         animal:
           $ref: '#/components/schemas/Animal'
 
-    # Nested multi-discriminator oneOf (direction -> country) with a leaf shared across unions.
-    # In kotlinx.serialization, each union emits a nested JsonContentPolymorphicSerializer and
-    # leaves keep their discriminator properties with @EncodeDefault defaults.
-    NestedTransfer:
+    # Nested oneOf unions that use a different discriminator at each level.
+    Shipment:
       oneOf:
-        - $ref: '#/components/schemas/NestedTransferIn'
-        - $ref: '#/components/schemas/NestedTransferOut'
+        - $ref: '#/components/schemas/ShipmentInbound'
+        - $ref: '#/components/schemas/ShipmentOutbound'
       discriminator:
         propertyName: direction
         mapping:
-          in: '#/components/schemas/NestedTransferIn'
-          out: '#/components/schemas/NestedTransferOut'
-    NestedTransferIn:
+          inbound: '#/components/schemas/ShipmentInbound'
+          outbound: '#/components/schemas/ShipmentOutbound'
+    ShipmentInbound:
       oneOf:
-        - $ref: '#/components/schemas/NestedTransferInDE'
-        - $ref: '#/components/schemas/NestedTransferInNL'
+        - $ref: '#/components/schemas/ShipmentInboundDraft'
+        - $ref: '#/components/schemas/ShipmentInboundScheduled'
       discriminator:
-        propertyName: country
+        propertyName: stage
         mapping:
-          DE: '#/components/schemas/NestedTransferInDE'
-          NL: '#/components/schemas/NestedTransferInNL'
-    NestedTransferOut:
+          draft: '#/components/schemas/ShipmentInboundDraft'
+          scheduled: '#/components/schemas/ShipmentInboundScheduled'
+    ShipmentInboundDraft:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundDraftEu'
+      discriminator:
+        propertyName: region
+        mapping:
+          eu: '#/components/schemas/ShipmentInboundDraftEu'
+    ShipmentInboundScheduled:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundScheduledEu'
+      discriminator:
+        propertyName: region
+        mapping:
+          eu: '#/components/schemas/ShipmentInboundScheduledEu'
+    ActiveInboundShipment:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundDraft'
+        - $ref: '#/components/schemas/ShipmentInboundScheduled'
+      discriminator:
+        propertyName: stage
+        mapping:
+          draft: '#/components/schemas/ShipmentInboundDraft'
+          scheduled: '#/components/schemas/ShipmentInboundScheduled'
+    ShipmentInboundDraftEu:
       type: object
-      required:
-        - id
-        - direction
+      required: [id, direction, stage, region]
       properties:
-        id:
-          type: string
-        direction:
-          type: string
-          enum: [ out ]
-    NestedTransferInDE:
+        id: {type: string}
+        direction: {type: string}
+        stage: {type: string}
+        region: {type: string}
+    ShipmentInboundScheduledEu:
       type: object
-      required:
-        - id
-        - direction
-        - country
+      required: [id, direction, stage, region]
       properties:
-        id:
-          type: string
-        direction:
-          type: string
-          enum: [ in ]
-        country:
-          type: string
-          enum: [ DE ]
-    NestedTransferInNL:
+        id: {type: string}
+        direction: {type: string}
+        stage: {type: string}
+        region: {type: string}
+    ShipmentOutbound:
       type: object
-      required:
-        - id
-        - direction
-        - country
+      required: [id, direction]
       properties:
-        id:
-          type: string
-        direction:
-          type: string
-          enum: [ in ]
-        country:
-          type: string
-          enum: [ NL ]
+        id: {type: string}
+        direction: {type: string}
+
+    # Two mapping keys select the same variant.
+    Adjustment:
+      oneOf:
+        - $ref: '#/components/schemas/AdjustmentOpen'
+        - $ref: '#/components/schemas/AdjustmentClosed'
+      discriminator:
+        propertyName: state
+        mapping:
+          open: '#/components/schemas/AdjustmentOpen'
+          closed: '#/components/schemas/AdjustmentClosed'
+    AdjustmentOpen:
+      oneOf:
+        - $ref: '#/components/schemas/AdjustmentStandardOpen'
+        - $ref: '#/components/schemas/AdjustmentCorrectionOpen'
+      discriminator:
+        propertyName: category
+        mapping:
+          manual: '#/components/schemas/AdjustmentStandardOpen'
+          other: '#/components/schemas/AdjustmentStandardOpen'
+          correction: '#/components/schemas/AdjustmentCorrectionOpen'
+    AdjustmentCategoryStandard:
+      type: string
+      enum: [manual, other]
+    AdjustmentStandardOpen:
+      type: object
+      required: [id, state, category]
+      properties:
+        id: {type: string}
+        state: {type: string}
+        category: {$ref: '#/components/schemas/AdjustmentCategoryStandard'}
+    AdjustmentCorrectionOpen:
+      type: object
+      required: [id, state, category]
+      properties:
+        id: {type: string}
+        state: {type: string}
+        category: {type: string}
+    AdjustmentClosed:
+      type: object
+      required: [id, state]
+      properties:
+        id: {type: string}
+        state: {type: string}
   responses:
     NarrowedDiscriminatorResponse:
       content:
