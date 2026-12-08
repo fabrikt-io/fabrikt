@@ -60,7 +60,7 @@ Nested containers keep `@Valid` on the innermost element only (e.g. `List<List<@
 
 Kotlin only writes type-argument annotations into bytecode when compiled with `-Xemit-jvm-type-annotations`. Enable that compiler flag in consumer projects so Hibernate Validator can detect cascading `@Valid` annotations at runtime.
 
-String array elements also receive `@Pattern` and `@Size` for their `pattern`, `minLength`, and `maxLength` constraints, including in sets and nested lists. These annotations require the same compiler flag. Collection `minItems` and `maxItems` remain constraints on the collection itself.
+String array elements also receive `@Pattern` and `@Size` for their `pattern`, `minLength`, and `maxLength` constraints, including in sets and nested lists. A `propertyNames` schema adds the same annotations to the map key type, e.g. `Map<@Pattern(...) String, String?>`. These annotations require the same compiler flag. Collection `minItems` and `maxItems` remain constraints on the collection itself.
 
 ## Schema Modeling Best Practices
 
