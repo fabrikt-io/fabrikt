@@ -569,6 +569,115 @@ components:
       properties:
         animal:
           $ref: '#/components/schemas/Animal'
+
+    # Nested oneOf unions that use a different discriminator at each level.
+    Shipment:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInbound'
+        - $ref: '#/components/schemas/ShipmentOutbound'
+      discriminator:
+        propertyName: direction
+        mapping:
+          inbound: '#/components/schemas/ShipmentInbound'
+          outbound: '#/components/schemas/ShipmentOutbound'
+    ShipmentInbound:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundDraft'
+        - $ref: '#/components/schemas/ShipmentInboundScheduled'
+      discriminator:
+        propertyName: stage
+        mapping:
+          draft: '#/components/schemas/ShipmentInboundDraft'
+          scheduled: '#/components/schemas/ShipmentInboundScheduled'
+    ShipmentInboundDraft:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundDraftEu'
+      discriminator:
+        propertyName: region
+        mapping:
+          eu: '#/components/schemas/ShipmentInboundDraftEu'
+    ShipmentInboundScheduled:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundScheduledEu'
+      discriminator:
+        propertyName: region
+        mapping:
+          eu: '#/components/schemas/ShipmentInboundScheduledEu'
+    ActiveInboundShipment:
+      oneOf:
+        - $ref: '#/components/schemas/ShipmentInboundDraft'
+        - $ref: '#/components/schemas/ShipmentInboundScheduled'
+      discriminator:
+        propertyName: stage
+        mapping:
+          draft: '#/components/schemas/ShipmentInboundDraft'
+          scheduled: '#/components/schemas/ShipmentInboundScheduled'
+    ShipmentInboundDraftEu:
+      type: object
+      required: [id, direction, stage, region]
+      properties:
+        id: {type: string}
+        direction: {type: string}
+        stage: {type: string}
+        region: {type: string}
+    ShipmentInboundScheduledEu:
+      type: object
+      required: [id, direction, stage, region]
+      properties:
+        id: {type: string}
+        direction: {type: string}
+        stage: {type: string}
+        region: {type: string}
+    ShipmentOutbound:
+      type: object
+      required: [id, direction]
+      properties:
+        id: {type: string}
+        direction: {type: string}
+
+    # Two mapping keys select the same variant.
+    Adjustment:
+      oneOf:
+        - $ref: '#/components/schemas/AdjustmentOpen'
+        - $ref: '#/components/schemas/AdjustmentClosed'
+      discriminator:
+        propertyName: state
+        mapping:
+          open: '#/components/schemas/AdjustmentOpen'
+          closed: '#/components/schemas/AdjustmentClosed'
+    AdjustmentOpen:
+      oneOf:
+        - $ref: '#/components/schemas/AdjustmentStandardOpen'
+        - $ref: '#/components/schemas/AdjustmentCorrectionOpen'
+      discriminator:
+        propertyName: category
+        mapping:
+          manual: '#/components/schemas/AdjustmentStandardOpen'
+          other: '#/components/schemas/AdjustmentStandardOpen'
+          correction: '#/components/schemas/AdjustmentCorrectionOpen'
+    AdjustmentCategoryStandard:
+      type: string
+      enum: [manual, other]
+    AdjustmentStandardOpen:
+      type: object
+      required: [id, state, category]
+      properties:
+        id: {type: string}
+        state: {type: string}
+        category: {$ref: '#/components/schemas/AdjustmentCategoryStandard'}
+    AdjustmentCorrectionOpen:
+      type: object
+      required: [id, state, category]
+      properties:
+        id: {type: string}
+        state: {type: string}
+        category: {type: string}
+    AdjustmentClosed:
+      type: object
+      required: [id, state]
+      properties:
+        id: {type: string}
+        state: {type: string}
   responses:
     NarrowedDiscriminatorResponse:
       content:

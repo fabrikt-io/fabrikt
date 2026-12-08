@@ -73,7 +73,7 @@ fun FlowContent.specForm(settings: GenerationSettings) = div {
         enumCheckboxes("typeOverrides", CodeGenTypeOverride.values(), settings.typeOverrides.map { it.name }.toSet())
         textAreaBox(
             "customTypeMappings",
-            "One mapping per line: type:format=KotlinFqcn, optionally followed by ;kotlinx=SerializerFqcn",
+            "One mapping per line: type:format=KotlinFqcn (type:=KotlinFqcn for no format), optionally followed by ;kotlinx=SerializerFqcn",
             "string:uuid=java.util.UUID\nstring:money=com.example.Money;kotlinx=com.example.MoneySerializer",
             settings.customTypeMappings.joinToString("\n"),
         )

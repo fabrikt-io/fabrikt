@@ -71,6 +71,9 @@ enum class ClientCodeGenOptionType(
     DYNAMIC_BASE_URL(
         "This option makes ApiConfiguration.basePath empty, allowing you to set the base URL at runtime (only for Ktor clients)",
     ),
+    SPRING_URI_BUILDER_FACTORY(
+        "Adds a UriBuilderFactory argument to each operation for choosing the base URL per call (only for Spring HTTP Interface clients).",
+    ),
     OPENAPI_SECURITY(
         "Emits a scheme-agnostic security declaration (scheme dictionary, per-operation requirements) and a single header resolver",
     ),
@@ -323,13 +326,13 @@ enum class ValidationLibrary(
 enum class InstantLibrary(
     val description: String,
 ) : MaybeRequiringDependencies {
-    KOTLINX_INSTANT("Use `kotlinx.datetime` Instant in generated classes (default)") {
+    KOTLINX_INSTANT("Use `kotlinx.datetime` Instant in generated classes") {
         override fun requiredDependencies(): List<DependencyNotation> =
             listOf(
                 COMPILE.dependencyOf(VersionCatalogLibraries.kotlinx_datetime),
             )
     },
-    KOTLIN_TIME_INSTANT("Use `kotlin.time` Instant in generated classes"),
+    KOTLIN_TIME_INSTANT("Use `kotlin.time` Instant in generated classes (default)"),
     ;
 
     override fun toString() = "`${super.toString()}` - $description"
@@ -337,7 +340,7 @@ enum class InstantLibrary(
     override fun requiredDependencies(): List<DependencyNotation> = emptyList()
 
     companion object {
-        val default = KOTLINX_INSTANT
+        val default = KOTLIN_TIME_INSTANT
     }
 }
 

@@ -22,6 +22,10 @@ paths:
           required: true
           schema:
             $ref: '#/components/schemas/Friends'
+        - name: email
+          in: query
+          schema:
+            $ref: '#/components/schemas/Email'
       responses:
         200:
           description: "successful operation"
@@ -48,6 +52,8 @@ components:
           $ref: '#/components/schemas/Bio'
         friends:
           $ref: '#/components/schemas/Friends'
+        email:
+          $ref: '#/components/schemas/Email'
 
     UserName:
       type: string
@@ -72,3 +78,6 @@ components:
       type: string
       minLength: 20
       maxLength: 200
+    Email:
+      type: string
+      format: email

@@ -59,8 +59,6 @@ class ModelGeneratorTest {
             "sharedCompositionUnions",
             "sharedCompositionExternal",
             "sharedCompositionRefinements",
-            "sharedCompositionRequestProjection",
-            "sharedCompositionResponseProjection",
             "sharedCompositionMappedContracts",
             "namedOneOfDeduction",
             "composedOneOf",
@@ -371,12 +369,6 @@ class ModelGeneratorTest {
         if (testCaseName.startsWith("sharedComposition")) {
             MutableSettings.addOption(ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS)
         }
-        if (testCaseName == "sharedCompositionRequestProjection") {
-            MutableSettings.addOption(ModelCodeGenOptionType.EXCLUDE_READ_ONLY)
-        }
-        if (testCaseName == "sharedCompositionResponseProjection") {
-            MutableSettings.addOption(ModelCodeGenOptionType.EXCLUDE_WRITE_ONLY)
-        }
         MutableSettings.addOption(ModelCodeGenOptionType.X_EXTENSIBLE_ENUMS)
         if (testCaseName == "instantDateTime") {
             MutableSettings.addOption(CodeGenTypeOverride.DATETIME_AS_INSTANT)
@@ -392,9 +384,6 @@ class ModelGeneratorTest {
         }
         if (testCaseName == "mapExamplesNonNullValues") {
             MutableSettings.addOption(ModelCodeGenOptionType.NON_NULL_MAP_VALUES)
-        }
-        if (testCaseName == "byteArrayStream") {
-            MutableSettings.addOption(CodeGenTypeOverride.BYTEARRAY_AS_INPUTSTREAM)
         }
         if (testCaseName == "faultTolerantEnums") {
             MutableSettings.addOption(ModelCodeGenOptionType.FAULT_TOLERANT_ENUMS)
@@ -442,10 +431,20 @@ class ModelGeneratorTest {
                 customTypeMappings = listOf(CustomTypeMapping.parse("object:custom-record=external.CustomRecord")),
             )
         }
-        val basePackage = "examples.${testCaseName.replace("/", ".")}"
-        val apiLocation = javaClass.getResource("/examples/$testCaseName/api.yaml")!!
+        assertModelsMatchFixture(
+            "examples.${testCaseName.replace("/", ".")}",
+            "/examples/$testCaseName/api.yaml",
+            "/examples/$testCaseName/models/",
+        )
+    }
+
+    private fun assertModelsMatchFixture(
+        basePackage: String,
+        apiResource: String,
+        expectedModelsPath: String,
+    ) {
+        val apiLocation = javaClass.getResource(apiResource)!!
         val sourceApi = SourceApi(apiLocation.readText(), baseUri = apiLocation.toURI())
-        val expectedModelsPath = "/examples/$testCaseName/models/"
         val expectedModels = getFileNamesInFolder(Path.of("src/test/resources$expectedModelsPath"))
 
         val models =
@@ -455,7 +454,7 @@ class ModelGeneratorTest {
             ).generate()
 
         val sourceSet = setOf(KotlinSourceSet(models.files, Paths.get("")))
-        val tempDirectory = Files.createTempDirectory("model_generator_test_${testCaseName.replace("/", ".")}")
+        val tempDirectory = Files.createTempDirectory("model_generator_test_$basePackage")
         sourceSet.forEach {
             it.writeFileTo(tempDirectory.toFile())
         }
@@ -481,6 +480,19 @@ class ModelGeneratorTest {
             .areContainedInGenerated(tempFolderContents)
 
         tempDirectory.toFile().deleteRecursively()
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = ModelCodeGenOptionType::class, names = ["EXCLUDE_READ_ONLY", "EXCLUDE_WRITE_ONLY"])
+    fun `shared composition contracts are projected onto request and response models`(projection: ModelCodeGenOptionType) {
+        MutableSettings.addOption(ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS)
+        MutableSettings.addOption(ModelCodeGenOptionType.X_EXTENSIBLE_ENUMS)
+        MutableSettings.addOption(projection)
+        assertModelsMatchFixture(
+            "examples.sharedCompositionProjections",
+            "/examples/sharedCompositionProjections/api.yaml",
+            "/examples/sharedCompositionProjections/models/${projection.name.lowercase()}/",
+        )
     }
 
     @ParameterizedTest
@@ -859,92 +871,22 @@ class ModelGeneratorTest {
         assertThat(exception.message).contains(expectedMessage)
     }
 
-    @Test
-    fun `quarkus reflection models are generated from a full API definition when the quarkus-reflection option is set`() {
-        val basePackage = "examples.quarkusReflectionModels"
-        val spec = readTextResource("/examples/quarkusReflectionModels/api.yaml")
-        val expectedModels = "/examples/quarkusReflectionModels/models/Models.kt"
-        MutableSettings.updateSettings(
-            modelOptions =
-                setOf(
-                    ModelCodeGenOptionType.QUARKUS_REFLECTION,
-                ),
-        )
-
+    @ParameterizedTest
+    @EnumSource(
+        value = ModelCodeGenOptionType::class,
+        names = ["QUARKUS_REFLECTION", "MICRONAUT_INTROSPECTION", "MICRONAUT_SERDEABLE", "MICRONAUT_REFLECTION"],
+    )
+    fun `framework annotations are added to models when their option is set`(option: ModelCodeGenOptionType) {
+        MutableSettings.updateSettings(modelOptions = setOf(option))
         val models =
             ModelGenerator(
-                Packages(basePackage),
-                SourceApi(spec),
+                Packages("examples.frameworkModelAnnotations"),
+                SourceApi(readTextResource("/examples/frameworkModelAnnotations/api.yaml")),
             ).generate()
                 .toSingleFile()
 
-        assertThatGenerated(models).isEqualTo(expectedModels)
-    }
-
-    @Test
-    fun `micronaut introspected models are generated from a full API definition when the micronaut-introspection option is set`() {
-        val basePackage = "examples.micronautIntrospectedModels"
-        val spec = readTextResource("/examples/micronautIntrospectedModels/api.yaml")
-        val expectedModels = "/examples/micronautIntrospectedModels/models/Models.kt"
-        MutableSettings.updateSettings(
-            modelOptions =
-                setOf(
-                    ModelCodeGenOptionType.MICRONAUT_INTROSPECTION,
-                ),
-        )
-
-        val models =
-            ModelGenerator(
-                Packages(basePackage),
-                SourceApi(spec),
-            ).generate()
-                .toSingleFile()
-
-        assertThatGenerated(models).isEqualTo(expectedModels)
-    }
-
-    @Test
-    fun `micronaut serde models are generated from a full API definition when the micronaut-serde option is set`() {
-        val basePackage = "examples.micronautSerdeModels"
-        val spec = readTextResource("/examples/micronautSerdeModels/api.yaml")
-        val expectedModels = "/examples/micronautSerdeModels/models/Models.kt"
-        MutableSettings.updateSettings(
-            modelOptions =
-                setOf(
-                    ModelCodeGenOptionType.MICRONAUT_SERDEABLE,
-                ),
-        )
-
-        val models =
-            ModelGenerator(
-                Packages(basePackage),
-                SourceApi(spec),
-            ).generate()
-                .toSingleFile()
-
-        assertThatGenerated(models).isEqualTo(expectedModels)
-    }
-
-    @Test
-    fun `micronaut reflection models are generated from a full API definition when the micronaut-reflection option is set`() {
-        val basePackage = "examples.micronautReflectionModels"
-        val spec = readTextResource("/examples/micronautReflectionModels/api.yaml")
-        val expectedModels = "/examples/micronautReflectionModels/models/Models.kt"
-        MutableSettings.updateSettings(
-            modelOptions =
-                setOf(
-                    ModelCodeGenOptionType.MICRONAUT_REFLECTION,
-                ),
-        )
-
-        val models =
-            ModelGenerator(
-                Packages(basePackage),
-                SourceApi(spec),
-            ).generate()
-                .toSingleFile()
-
-        assertThatGenerated(models).isEqualTo(expectedModels)
+        assertThatGenerated(models)
+            .isEqualTo("/examples/frameworkModelAnnotations/models/${option.name.lowercase()}/Models.kt")
     }
 
     @Test

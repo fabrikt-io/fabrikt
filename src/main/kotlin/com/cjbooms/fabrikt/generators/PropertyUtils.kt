@@ -27,6 +27,8 @@ data class ClassSettings(
     val isOpenSuperType: Boolean = false,
     val hasOpenSuperType: Boolean = false,
     val parentDiscriminatorValue: String? = null,
+    val keepDiscriminatorProperties: Boolean = false,
+    val discriminatorDefaults: Map<String, String> = emptyMap(),
 ) {
     val isMergePatchPattern = extensions["x-json-merge-patch"] as? Boolean ?: false
     val addJsonIncludeNonNullAnnotation = extensions["x-jackson-include-non-null"] as? Boolean ?: false
@@ -160,7 +162,7 @@ object PropertyUtils {
             if (isDiscriminatorFieldWithSingleKnownValue(classSettings, schemaName)) {
                 this as PropertyInfo.Field
                 if (classSettings.polymorphyType in listOf(ClassSettings.PolymorphyType.SUB, ClassSettings.PolymorphyType.ONE_OF)) {
-                    if (!serializationAnnotations.supportsBackingPropertyForDiscriminator) {
+                    if (!serializationAnnotations.supportsBackingPropertyForDiscriminator && !classSettings.keepDiscriminatorProperties) {
                         return // Skip adding the property to the class
                     } else {
                         property.initializer(name)
@@ -173,6 +175,9 @@ object PropertyUtils {
 
                             is PropertyInfo.DiscriminatorKey.StringKey ->
                                 constructorParameter.defaultValue("%S", discriminator.stringValue)
+                        }
+                        if (classSettings.keepDiscriminatorProperties) {
+                            serializationAnnotations.addRequiredDefault(property)
                         }
                         constructorBuilder.addParameter(constructorParameter.build())
                     }
@@ -226,6 +231,24 @@ object PropertyUtils {
                                 oasDefault
                             }
                         constructorParameter.defaultValue(wrappedDefault.getDefault())
+                        if (classSettings.keepDiscriminatorProperties && oasKey in classSettings.discriminatorDefaults) {
+                            serializationAnnotations.addRequiredDefault(property)
+                        }
+                    } else if (this is PropertyInfo.Field && classSettings.keepDiscriminatorProperties) {
+                        val discDefault =
+                            memberDiscriminatorDefault(wrappedType.copy(nullable = false), classSettings, serializationAnnotations)
+                        if (discDefault != null) {
+                            constructorParameter.defaultValue(discDefault)
+                            serializationAnnotations.addRequiredDefault(property)
+                        } else {
+                            val undefinedDefault =
+                                if (classSettings.isMergePatchPattern) {
+                                    "JsonNullable.undefined()"
+                                } else {
+                                    "null"
+                                }
+                            constructorParameter.defaultValue(undefinedDefault)
+                        }
                     } else {
                         val undefinedDefault =
                             if (classSettings.isMergePatchPattern) {
@@ -242,7 +265,12 @@ object PropertyUtils {
                     }
                 } else if (this is PropertyInfo.Field) {
                     memberDiscriminatorDefault(wrappedType.copy(nullable = false), classSettings, serializationAnnotations)
-                        ?.let { constructorParameter.defaultValue(it) }
+                        ?.let {
+                            constructorParameter.defaultValue(it)
+                            if (classSettings.keepDiscriminatorProperties) {
+                                serializationAnnotations.addRequiredDefault(property)
+                            }
+                        }
                 }
                 constructorBuilder.addParameter(constructorParameter.build())
             }
@@ -256,9 +284,14 @@ object PropertyUtils {
         classSettings: ClassSettings,
         serializationAnnotations: SerializationAnnotations,
     ): CodeBlock? {
-        val value = memberDiscriminatorValues.singleOrNull() ?: return null
+        val value =
+            if (classSettings.keepDiscriminatorProperties) {
+                classSettings.discriminatorDefaults[oasKey] ?: memberDiscriminatorValues.singleOrNull()
+            } else {
+                memberDiscriminatorValues.singleOrNull()
+            } ?: return null
         if (classSettings.polymorphyType != ClassSettings.PolymorphyType.ONE_OF ||
-            !serializationAnnotations.supportsBackingPropertyForDiscriminator
+            (!serializationAnnotations.supportsBackingPropertyForDiscriminator && !classSettings.keepDiscriminatorProperties)
         ) {
             return null
         }
@@ -336,8 +369,8 @@ object PropertyUtils {
      *   maxItems               - Supported
      *   minItems               - Supported
      *   uniqueItems            - Not Supported. No equivalent javax validation. We could add our own as a
-     *   maxProperties          - Not Supported. No equivalent javax validation. We could add our own as a
-     *   minProperties          - Not Supported. No equivalent javax validation. We could add our own as a
+     *   maxProperties          - Supported
+     *   minProperties          - Supported
      *   enum                   - Not currently supported. Possible to do as a regex maybe.
      */
     private fun PropertySpec.Builder.addValidationAnnotations(
@@ -349,7 +382,7 @@ object PropertyUtils {
         when (info) {
             is PropertyInfo.Field -> {
                 if (info.typeInfo == KotlinTypeInfo.Text) {
-                    validationAnnotations.stringConstraints(info.pattern, info.minLength, info.maxLength).forEach {
+                    validationAnnotations.stringConstraints(info.stringConstraints).forEach {
                         addAnnotation(it.toBuilder().useSiteTarget(AnnotationSpec.UseSiteTarget.GET).build())
                     }
                 }
@@ -367,18 +400,11 @@ object PropertyUtils {
                 }
             }
 
-            is PropertyInfo.CollectionValidation -> {
-                // Size Restrictions for collections
-                val (minCollLen, maxCollLen) = Pair(info.minItems, info.maxItems)
-                if (minCollLen != null || maxCollLen != null) {
-                    maybeAddAnnotation(
-                        validationAnnotations.lengthRestriction(
-                            minCollLen,
-                            maxCollLen,
-                        ),
-                    )
-                }
-            }
+            is PropertyInfo.CollectionValidation ->
+                maybeAddSizeRestriction(validationAnnotations, info.minItems, info.maxItems)
+
+            is PropertyInfo.MapField ->
+                maybeAddSizeRestriction(validationAnnotations, info.schema.minProperties, info.schema.maxProperties)
 
             else -> {}
         }
@@ -394,6 +420,14 @@ object PropertyUtils {
                 }
             }
         }
+    }
+
+    private fun PropertySpec.Builder.maybeAddSizeRestriction(
+        validationAnnotations: ValidationAnnotations,
+        min: Int?,
+        max: Int?,
+    ) {
+        if (min != null || max != null) maybeAddAnnotation(validationAnnotations.lengthRestriction(min, max))
     }
 
     private fun PropertySpec.Builder.maybeAddAnnotation(annotationSpec: AnnotationSpec?) =

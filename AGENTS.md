@@ -1,7 +1,14 @@
 # Fabrikt — Agent Instructions
 
 Fabrikt fabricates Kotlin code from OpenAPI 3 specifications. Kotlin, JVM 17, Gradle wrapper.
-User-facing docs, CLI options, and feature lists live in README.md — reference it, never copy from it.
+## Documentation policy
+
+- Default: write no prose documentation for a feature. Generated code, golden files and the CLI option description document it. A new option, a bug fix or a small improvement needs no new page, no README paragraph and no `docs/` entry.
+- Add prose only for what generated code cannot show: runtime wiring the user must write, a conflict between options, version caveats, or known limitations (link the regression fixture). A new option never justifies a new guide or README prose. Explain in "Solution" why the generated code is not enough.
+- `README.md`: High-level overview, coordinates, quick start, CLI options table, and navigation links. Never add feature deep-dives or option explanations. Write the explanation in the option's enum or `@Parameter` description, then regenerate the table (see Commands). The README diff must contain only the intended change.
+- `docs/features/`: Deep-dive guides for complex runtime capabilities (authentication, multipart, composition & polymorphism, controllers). Extend an existing guide before you create one, and add a README row only for a new guide. Keep option syntax concise; do not duplicate CLI option descriptions.
+- `docs/examples.md`: Categorized index of living golden examples in `src/test/resources/examples/`. Whenever adding, renaming, or removing an example directory, you must update `docs/examples.md`.
+- Golden files (`src/test/resources/examples/`): The authoritative source of truth for generated code output.
 
 ## First-time setup
 
@@ -24,7 +31,7 @@ User-facing docs, CLI options, and feature lists live in README.md — reference
 - `.../model` — `KotlinTypeInfo.kt`, `PropertyInfo.kt`, annotation metadata
 - `.../util` — `KaizenParserExtensions.kt`, `ModelNameRegistry.kt`
 - `src/test/resources/examples/` — golden files, one directory per scenario
-- `end2end-tests/` — generated sample projects compiled by the build
+- `end2end-tests/` — sample projects whose generated code the build compiles and tests at runtime. See "Where a test goes".
 
 ## Generated output stability (the #1 rule)
 
@@ -33,7 +40,7 @@ Generated code is consumed directly by a large Kotlin community; changing what e
 - Justify any example diff in the PR: why the new output is more correct and worth the downstream impact.
 - Never let a change alter output for unrelated specs — review the full example diff, not just your target case.
 
-**Generated type changes:** When changing a generated Kotlin type or its resolution, check the downstream effects on validation annotations, serialization/deserialization, defaults, nullability and collection elements. Check compatibility against the generated Kotlin type, not just the OpenAPI primitive type. Add targeted regression cases combining the changed behavior with relevant constraints or metadata. Where runtime serialization or validation verification is needed, add tests to `end2end-tests/models-jackson/` or `end2end-tests/models-kotlinx/`. Never invoke the Kotlin compiler in memory or use reflection inside root generator tests.
+**Generated type changes:** When changing a generated Kotlin type or its resolution, check the downstream effects on validation annotations, serialization/deserialization, defaults, nullability and collection elements. Check compatibility against the generated Kotlin type, not just the OpenAPI primitive type. Add targeted regression cases combining the changed behavior with relevant constraints or metadata. Add an `end2end-tests/` test only when the golden file cannot show the runtime behaviour. See "Where a test goes".
 
 ## Golden-file tests
 
@@ -50,7 +57,7 @@ Tests compare generated code against `src/test/resources/examples/`; never edit 
 
 The goal is always generating code that compiles, not rejecting imperfect input. When input — a schema, a spec, or a preprocessing step applied to either — is malformed, contradictory, incomplete, or unparseable, degrade safely and log a warning; never fail generation for that alone. Reserve throwing (`ParameterException`) for genuine same-invocation conflicts with no safe resolution — e.g. two schemas that would collide on the same generated name — not for "the input didn't give me enough information."
 
-A warning reports a guess Fabrikt made about the input. It must say what was assumed and how to override it. A valid, unambiguous spec whose Kotlin representation is broader than declared is not a guess: document that limitation in README and the release notes instead. Derive every warning where the decision is made; a diagnostic that needs a document-wide pre-pass or a second copy of a resolution rule belongs in documentation.
+A warning reports a guess Fabrikt made about the input. It must say what was assumed and how to override it. A valid, unambiguous spec whose Kotlin representation is broader than declared is not a guess: document that limitation in the relevant `docs/features/` guide and release notes, linking to the regression test fixture, rather than appending paragraphs to `README.md`. Derive every warning where the decision is made; a diagnostic that needs a document-wide pre-pass or a second copy of a resolution rule belongs in documentation.
 
 ## Working in the codegen pipeline
 
@@ -92,6 +99,25 @@ When answering a reviewer, put the answer in the first sentence. Never claim a r
 
 JUnit 5 + AssertJ. Generator tests parameterize over example directory names (`Stream<String>` in `ModelGeneratorTest.kt`) and assert with `assertThatGenerated(...).isEqualTo(...)` / `areContainedInGenerated(...)`.
 
+### Where a test goes
+
+Decide by what the test proves, before you write it:
+
+| The test proves | Put it in | How |
+|---|---|---|
+| The shape of generated source | Root `src/test` with a golden file under `src/test/resources/examples/` | `assertThatGenerated(...)` |
+| An isolated edge case where a golden file adds no value | Root `src/test`, as a string assertion | `contains(...)` on generated code |
+| A new CLI option changes output | A variant folder in the nearest fixture (convention 4 below) | `assertThatGenerated(...)` |
+| Library behaviour the golden file cannot show (for example a Jackson or kotlinx round-trip, or the HTTP wire format) | An existing `end2end-tests/` module that generates the same target | Call the generated client or models directly |
+
+Root generator tests never compile code in memory (`K2JVMCompiler`), load classes (`URLClassLoader`, `loadClass`), use reflection (`getMethod`, `invoke`) or start servers (`HttpServer`). Older tests such as `CodeGenTest` and `ExternalPolymorphicModelsTest` pre-date this rule. Do not copy them or extend them. For generated source, one golden variant replaces a string assertion.
+
+An end2end test is the exception, not the default. A new option or a new annotation does not need one when the golden file shows the output. A bug fix needs one when the golden file looks right but the runtime result is wrong. Never add one only to show the output compiles. Test each target and serialization library where the behaviour differs, and reuse an existing test that already covers it. In one sentence of "Solution", say what the golden file could not show.
+
+Do not add an `end2end-tests/` module. Each module costs a Gradle project, a build step and CI time. Extend the nearest module that generates the same target and serialization library. Reuse a `generate...` task that already produces the output. Otherwise add one that writes to its own output directory and package, and register that directory in `srcDirs`. `end2end-tests/okhttp` and `end2end-tests/okhttp-jackson3` show the pattern. Add a module only when no module covers the target, serialization library or runtime dependency set. Then ask first and explain why in "Solution".
+
+An end2end task reads an existing golden `api.yaml` from `src/test/resources/examples/`. Never copy a golden spec or its schemas into a module-local `openapi/` file. If the fixture lacks the shape you need, extend the fixture (convention 1). Some existing modules keep module-local specs that pre-date this rule. Do not copy them or extend them. Use a new module-local spec only for a scenario that no fixture can hold, and state why in "Solution".
+
 ### Follow convention: reuse existing fixtures
 
 Fabrikt tests follow a golden-file convention: generator tests compare output against committed example models under `src/test/resources/examples/`. These examples serve as living documentation. Follow conventions, and where possible reuse or extend existing fixtures rather than creating new example directories. The latter may be warranted if contributing a new OpenApi pattern, that does not easily fit with an existing fixture.
@@ -101,9 +127,9 @@ Fabrikt tests follow a golden-file convention: generator tests compare output ag
 Follow these conventions when adding or updating tests:
 
 1. **Adjust or extend the nearest existing fixture.** Add only the schemas that differ, or update existing schemas to exercise the behavior. Reference existing schemas with `$ref` instead of redefining them. Existing golden files must stay byte-identical unless changing them is the intended bug fix.
-2. **In-memory unit tests.** Use only for pure string assertions on generated code for isolated generator logic or edge cases where golden files provide no value (for example, uninhabitable schemas). Never run in-memory compilation (`K2JVMCompiler`) or reflection tests in root generator tests.
-3. **New parameterized example directory.** Use only for a new OpenAPI pattern that does not fit an existing fixture, a new CLI option, a new generator, or a global setting that no existing fixture configures. Never copy an existing `api.yaml` or duplicate shapes that existing fixtures already cover. Put all permutations of one scenario in one `api.yaml`.
-4. **Variant-specific output goes in a `models/<variant>/` sub-folder** containing the full set of expected files for that variant (e.g. `models/kotlinx/`).
+2. **String-assertion tests.** Use only for isolated generator logic or edge cases where golden files provide no value (for example, uninhabitable schemas). See "Where a test goes" for what root tests must not do.
+3. **New parameterized example directory.** Use only for a new OpenAPI pattern that does not fit an existing fixture, or a new generator. A new CLI option never justifies a new directory: use a variant folder (convention 4). Never copy an existing `api.yaml` or duplicate shapes that existing fixtures already cover. Put all permutations of one scenario in one `api.yaml`.
+4. **Variant-specific output goes in a sub-folder named after the lowercase option constant.** Model-only variants use `models/<variant>/` (e.g. `models/kotlinx/`, `models/micronaut_serdeable/`). Variants that also cover clients or controllers use `<variant>/` at the fixture root with the same top-level folders as the default layout (`models/`, `client/`, `controllers/`). Inside `client/` and `controllers/`, name each target folder after its lowercase `ClientCodeGenTargetType` or `ControllerCodeGenTargetType` constant (e.g. `fileComment/add_generated_annotation/client/ok_http/`). Every variant folder holds the full set of expected files for that variant. Older folders such as `models/instant/` pre-date this rule; name new variants as described here.
 
 When adding a new example directory, add at most one, explain why in the "Solution" section, and ask first.
 
@@ -118,7 +144,7 @@ Keep fixture specs minimal. Declare only the schemas the behavior needs, and nev
 
 ## Boundaries
 
-- Always: run `./gradlew build` before declaring done; review the full golden-file diff before committing regenerated examples.
+- Always: run `./gradlew build` before declaring done; review the full golden-file diff before committing regenerated examples; verify internal markdown links when documentation is modified.
 - Comments: prefer a readable function/variable name over a comment; write one only when no name can carry the intent (e.g. a non-obvious external contract, a constraint that would otherwise silently regress). When a comment is necessary, keep it terse and describe current functionality — never narrate history, prior attempts, or why an old approach was rejected. This applies to KDoc, inline comments, and test comments alike.
-- Ask first: changes that alter output for existing specs, add a new example directory, add dependencies, change `.github/workflows/`, or touch `playground/` build config. Adding runtime verification tests to existing `end2end-tests/` modules is permitted.
+- Ask first: changes that alter output for existing specs, add a new example directory, add an `end2end-tests/` module, add dependencies, change `.github/workflows/`, or touch `playground/` build config. Permitted without asking: an end2end test and its `generate...` task in an existing `end2end-tests/` module, when the end2end exception above applies. In a headless session, take the leaner option and say so in "Solution". That never waives a runtime test the exception requires.
 - Never: commit with `SHOULD_OVERWRITE_EXAMPLES = true`; hand-edit files under `src/test/resources/examples/`; flip the overwrite flag to silence an unexpected failure; commit secrets or signing keys.

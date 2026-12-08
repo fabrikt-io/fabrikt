@@ -95,11 +95,20 @@ class CodeGenTest {
     }
 
     @Test
+    fun `the CLI defaults to kotlin time Instant and accepts the legacy option`() {
+        val args = arrayOf("--base-package", "com.example")
+
+        assertThat(CodeGenArgs.parse(args).instantLibrary).isEqualTo(InstantLibrary.KOTLIN_TIME_INSTANT)
+        assertThat(CodeGenArgs.parse(args + arrayOf("--instant-library", "KOTLINX_INSTANT")).instantLibrary)
+            .isEqualTo(InstantLibrary.KOTLINX_INSTANT)
+    }
+
+    @Test
     fun `internal API compiles within its module and serializes but is inaccessible to another module`(
         @TempDir directory: Path,
     ) {
         val spec = directory.resolve("api.yaml")
-        Files.writeString(spec, readTextResource("/examples/generatedAnnotation/api.yaml"))
+        Files.writeString(spec, readTextResource("/examples/fileComment/api.yaml"))
         ModelNameRegistry.clear()
         CodeGen.main(
             arrayOf(
@@ -229,6 +238,42 @@ class CodeGenTest {
     }
 
     @ParameterizedTest
+    @EnumSource(value = ClientCodeGenTargetType::class, names = ["KTOR", "SPRING_HTTP_INTERFACE"])
+    fun `client support files respect the configured source path`(
+        target: ClientCodeGenTargetType,
+        @TempDir directory: Path,
+    ) {
+        val spec = directory.resolve("api.yaml")
+        Files.writeString(spec, readTextResource("/examples/multipartJson/api.yaml"))
+        CodeGen.main(
+            arrayOf(
+                "--base-package",
+                "com.example",
+                "--api-file",
+                spec.toString(),
+                "--output-directory",
+                directory.toString(),
+                "--src-path",
+                ".",
+                "--targets",
+                "CLIENT",
+                "--http-client-target",
+                target.name,
+            ),
+        )
+
+        assertThat(directory.resolve("com/example/client/JsonClient.kt")).exists()
+        val helpers =
+            if (target == ClientCodeGenTargetType.KTOR) {
+                listOf("KtorApiModels.kt", "KtorApiConfiguration.kt")
+            } else {
+                listOf("JsonPart.kt")
+            }
+        helpers.forEach { assertThat(directory.resolve("com/example/client/$it")).exists() }
+        assertThat(directory.resolve("src/main/kotlin")).doesNotExist()
+    }
+
+    @ParameterizedTest
     @EnumSource(DependenciesGenerationMode::class)
     fun `dependencies file is generated based on dependencies generation mode`(
         generationMode: DependenciesGenerationMode,
@@ -244,5 +289,31 @@ class CodeGenTest {
             }
         assertThatGenerated(tempDir.resolve("dependencies").readText())
             .isEqualTo("/examples/dependencies$testCaseSuffix/dependencies")
+    }
+
+    @Test
+    fun `a custom mapping with an empty format matches only unformatted numbers`(
+        @TempDir directory: Path,
+    ) {
+        val spec = directory.resolve("api.yaml")
+        Files.writeString(spec, readTextResource("/examples/primitiveTypes/api.yaml"))
+        CodeGen.main(
+            arrayOf(
+                "--base-package",
+                "com.example",
+                "--api-file",
+                spec.toString(),
+                "--output-directory",
+                directory.toString(),
+                "--targets",
+                "HTTP_MODELS",
+                "--custom-type-mapping",
+                "number:=kotlin.Float,number:float=kotlin.Double",
+            ),
+        )
+
+        assertThat(directory.resolve("src/main/kotlin/com/example/models/Content.kt").readText())
+            .contains("val number: Float?", "val numberFloat: Double?", "val numberDouble: Double?")
+            .doesNotContain("BigDecimal")
     }
 }

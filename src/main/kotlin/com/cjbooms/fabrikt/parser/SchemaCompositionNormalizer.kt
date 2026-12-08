@@ -5,12 +5,14 @@ import com.fasterxml.jackson.databind.JsonNode
 /**
  * Rewrites schema compositions that the generator cannot read into equivalent ones it can read.
  *
- * The order matters: [SiblingAllOfNormalizer] must run before [ComposedOneOfNormalizer], which then
+ * The order matters: [CircularOneOfParentNormalizer] must run first, so that a `oneOf` parent that its variants extend
+ * is no longer a union. [SiblingAllOfNormalizer] must run before [ComposedOneOfNormalizer], which then
  * distributes the sibling properties of a `oneOf` into each variant.
  */
 internal object SchemaCompositionNormalizer {
     private val rules: List<(JsonNode) -> Boolean> =
         listOf(
+            CircularOneOfParentNormalizer::normalize,
             SiblingAllOfNormalizer::normalize,
             ComposedOneOfNormalizer::normalize,
         )

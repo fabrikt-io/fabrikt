@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.TestInstance
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.File
@@ -25,6 +26,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.stream.Stream
+import kotlin.io.path.writeText
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class KotlinSerializationModelGeneratorTest {
@@ -286,5 +288,56 @@ class KotlinSerializationModelGeneratorTest {
         }
 
         tempDirectory.toFile().deleteRecursively()
+    }
+
+    @Test
+    fun `nested discriminated oneOf in external file uses JsonContentPolymorphicSerializer`(
+        @TempDir tempDir: Path,
+    ) {
+        MutableSettings.updateSettings(
+            genTypes = setOf(CodeGenerationType.HTTP_MODELS),
+            serializationLibrary = SerializationLibrary.KOTLINX_SERIALIZATION,
+        )
+        tempDir.resolve("external.yaml").writeText(
+            """
+            openapi: 3.0.3
+            info: {title: External, version: 1.0.0}
+            paths: {}
+            components:
+              schemas:
+                Shipment:
+                  oneOf: [{${'$'}ref: '#/components/schemas/ShipmentInbound'}]
+                  discriminator: {propertyName: direction, mapping: {inbound: '#/components/schemas/ShipmentInbound'}}
+                ShipmentInbound:
+                  oneOf: [{${'$'}ref: '#/components/schemas/ShipmentInboundDraft'}]
+                  discriminator: {propertyName: stage, mapping: {draft: '#/components/schemas/ShipmentInboundDraft'}}
+                ShipmentInboundDraft:
+                  type: object
+                  required: [direction, stage]
+                  properties: {direction: {type: string}, stage: {type: string}}
+            """.trimIndent(),
+        )
+        val mainSpec =
+            """
+            openapi: 3.0.3
+            info: {title: Main, version: 1.0.0}
+            paths: {}
+            components:
+              schemas:
+                ShipmentEnvelope:
+                  type: object
+                  properties: {shipment: {${'$'}ref: 'external.yaml#/components/schemas/Shipment'}}
+            """.trimIndent()
+        val apiFile = tempDir.resolve("api.yaml").also { it.writeText(mainSpec) }
+
+        val models = ModelGenerator(Packages("examples.nested.external"), SourceApi(mainSpec, apiFile.toUri())).generate()
+        val filesByName = models.files.associate { it.name to it.toString() }
+
+        assertThat(filesByName["Shipment"])
+            .contains("JsonContentPolymorphicSerializer<Shipment>")
+            .doesNotContain("JsonClassDiscriminator")
+        assertThat(filesByName["ShipmentInboundDraft"])
+            .contains("direction: String = \"inbound\"")
+            .contains("stage: String = \"draft\"")
     }
 }

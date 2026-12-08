@@ -96,13 +96,13 @@ tasks {
     )
     val generateCompositionRequestProjectionCodeTask = createGenerateCodeTask(
         "generateCompositionRequestProjectionCode",
-        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionRequestProjection/api.yaml",
+        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionProjections/api.yaml",
         "com.example.compositionrequestprojection",
         listOf("--http-model-opts", "SHARED_COMPOSITION_CONTRACTS", "--http-model-opts", "EXCLUDE_READ_ONLY")
     )
     val generateCompositionResponseProjectionCodeTask = createGenerateCodeTask(
         "generateCompositionResponseProjectionCode",
-        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionResponseProjection/api.yaml",
+        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionProjections/api.yaml",
         "com.example.compositionresponseprojection",
         listOf("--http-model-opts", "SHARED_COMPOSITION_CONTRACTS", "--http-model-opts", "EXCLUDE_WRITE_ONLY")
     )
@@ -137,6 +137,11 @@ tasks {
         "com.example.additionalpropertiespolicy",
         listOf("--additional-properties", "UNLESS_EXPLICITLY_DISABLED")
     )
+    val generateDiscriminatedOneOfCodeTask = createGenerateCodeTask(
+        "generateDiscriminatedOneOfCode",
+        "${rootProject.projectDir}/src/test/resources/examples/discriminatedOneOf/api.yaml",
+        "com.example.discriminated",
+    )
     val generateAllOfParentOrderCodeTask = createGenerateCodeTask(
         "generateAllOfParentOrderCode",
         "${rootProject.projectDir}/src/test/resources/examples/allOfParentOrder/api.yaml",
@@ -163,6 +168,7 @@ tasks {
         dependsOn(generateAdditionalPropertiesCodeTask)
         dependsOn(generateAdditionalPropertiesPolicyCodeTask)
         dependsOn(generateAllOfParentOrderCodeTask)
+        dependsOn(generateDiscriminatedOneOfCodeTask)
     }
 
     withType<Test> {

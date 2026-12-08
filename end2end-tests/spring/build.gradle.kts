@@ -4,9 +4,11 @@ val fabriktCliJar = rootProject.tasks.named("shadowJar").map { it.outputs.files.
 
 val generationDir = "$buildDir/generated"
 val apiFile = "$projectDir/openapi/api.yaml"
+val constrainedMapGenerationDir = "$buildDir/generated-constrained-map"
+val constrainedMapApiFile = "${rootProject.projectDir}/src/test/resources/examples/openapi310/api.yaml"
 
 sourceSets {
-    main { java.srcDirs("$generationDir/src/main/kotlin") }
+    main { java.srcDirs("$generationDir/src/main/kotlin", "$constrainedMapGenerationDir/src/main/kotlin") }
 }
 
 plugins {
@@ -60,12 +62,31 @@ tasks {
         dependsOn(":shadowJar")
     }
 
+    val generateConstrainedMapCode by creating(JavaExec::class) {
+        inputs.files(constrainedMapApiFile)
+        outputs.dir(constrainedMapGenerationDir)
+        outputs.cacheIf { true }
+        classpath = rootProject.files(fabriktCliJar)
+        mainClass.set("io.fabrikt.cli.CodeGen")
+        args = listOf(
+            "--output-directory", constrainedMapGenerationDir,
+            "--base-package", "com.example.openapi310",
+            "--api-file", constrainedMapApiFile,
+            "--targets", "http_models",
+            "--validation-library", "jakarta_validation"
+        )
+        dependsOn(":jar")
+        dependsOn(":shadowJar")
+    }
+
     withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
             javaParameters.set(true)
+            freeCompilerArgs.add("-Xemit-jvm-type-annotations")
         }
         dependsOn(generateCode)
+        dependsOn(generateConstrainedMapCode)
     }
 
     withType<Test> {
