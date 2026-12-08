@@ -92,3 +92,61 @@ components:
           properties:
             column:
               type: string
+
+    # The parent lists its variants in oneOf and each variant extends it through allOf.
+    MatcherValue:
+      type: object
+      discriminator:
+        propertyName: type
+        mapping:
+          string: '#/components/schemas/MatcherValueString'
+          number: '#/components/schemas/MatcherValueNumber'
+      oneOf:
+        - $ref: '#/components/schemas/MatcherValueString'
+        - $ref: '#/components/schemas/MatcherValueNumber'
+    MatcherValueString:
+      allOf:
+        - $ref: '#/components/schemas/MatcherValue'
+        - type: object
+          required: [value]
+          properties:
+            value:
+              type: string
+    # The oneOf omits this intermediate, but MatcherValue still accepts it.
+    MatcherValueScalar:
+      allOf:
+        - $ref: '#/components/schemas/MatcherValue'
+        - type: object
+          properties:
+            unit:
+              type: string
+    MatcherValueNumber:
+      allOf:
+        - $ref: '#/components/schemas/MatcherValueScalar'
+        - type: object
+          required: [value]
+          properties:
+            value:
+              type: number
+
+    # Circle extends two such parents, so neither keeps its polymorphism.
+    Shape:
+      type: object
+      discriminator:
+        propertyName: shapeType
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+    Marker:
+      type: object
+      discriminator:
+        propertyName: markerType
+      oneOf:
+        - $ref: '#/components/schemas/Circle'
+    Circle:
+      allOf:
+        - $ref: '#/components/schemas/Shape'
+        - $ref: '#/components/schemas/Marker'
+        - type: object
+          properties:
+            radius:
+              type: number

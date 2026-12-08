@@ -125,7 +125,7 @@ internal object ComposedOneOfNormalizer {
 
     private fun reference(name: String): String = "#/components/schemas/" + name.replace("~", "~0").replace("/", "~1")
 
-    private fun resolve(
+    internal fun resolve(
         node: JsonNode,
         root: JsonNode,
     ): JsonNode {
