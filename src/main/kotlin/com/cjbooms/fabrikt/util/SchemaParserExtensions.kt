@@ -260,15 +260,19 @@ object SchemaParserExtensions {
             discriminatedRoot() != null &&
             hasAllOfDescendants()
 
-    internal fun Schema.allOfAncestors(): List<Schema> {
+    internal fun Schema.allOfAncestors(): List<Schema> = compositionAncestors { it.allOfSchemas }
+
+    internal fun Schema.allOfOrAnyOfAncestors(): List<Schema> = compositionAncestors { it.allOfSchemas + it.anyOfSchemas }
+
+    private inline fun Schema.compositionAncestors(members: (Schema) -> List<Schema>): List<Schema> {
         val ancestors = mutableListOf<Schema>()
         val visited = mutableSetOf(jsonReference)
-        val pending = ArrayDeque(allOfSchemas)
+        val pending = ArrayDeque(members(this))
         while (pending.isNotEmpty()) {
             val ancestor = pending.removeFirst()
             if (!visited.add(ancestor.jsonReference)) continue
             ancestors.add(ancestor)
-            pending.addAll(ancestor.allOfSchemas)
+            pending.addAll(members(ancestor))
         }
         return ancestors
     }

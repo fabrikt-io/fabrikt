@@ -1,6 +1,9 @@
 package com.cjbooms.fabrikt.models.kotlinx
 
 import com.example.additionalproperties.models.AdditionalPropertiesSerializer as CollisionModel
+import com.example.additionalproperties.models.DeclaredPropertiesWithExtras
+import com.example.additionalproperties.models.ExtrasChild
+import com.example.additionalproperties.models.ExtrasParent
 import com.example.additionalproperties.models.Result
 import com.example.additionalproperties.models.ResultWithImplicitAdditionalProperties
 import com.example.additionalproperties.models.ResultWithoutAdditionalProperties
@@ -39,6 +42,27 @@ import org.junit.jupiter.api.assertThrows
 @OptIn(ExperimentalSerializationApi::class)
 class KotlinxSerializationAdditionalPropertiesTest {
     private val json = Json
+
+    @Test
+    fun `round trips a declared properties field alongside extras`() {
+        val input = """{"properties":"declared","extra":42}"""
+        val model = json.decodeFromString<DeclaredPropertiesWithExtras>(input)
+
+        assertThat(model.properties).isEqualTo("declared")
+        assertThat(model.propertiesExtra).containsOnlyKeys("extra").containsEntry("extra", JsonPrimitive(42))
+        assertThat(json.parseToJsonElement(json.encodeToString(model))).isEqualTo(json.parseToJsonElement(input))
+    }
+
+    @Test
+    fun `round trips extras when inherited map names collide`() {
+        val input = """{"kind":"child","properties":"declared","propertiesExtra":"also declared","extra":42}"""
+        val model = json.decodeFromString<ExtrasParent>(input) as ExtrasChild
+
+        assertThat(model.properties).isEqualTo("declared")
+        assertThat(model.propertiesExtra).isEqualTo("also declared")
+        assertThat(model.propertiesExtraExtra).containsOnlyKeys("extra").containsEntry("extra", JsonPrimitive(42))
+        assertThat(json.parseToJsonElement(json.encodeToString<ExtrasParent>(model))).isEqualTo(json.parseToJsonElement(input))
+    }
 
     @Test
     fun `captures extras on an open class and writes them back`() {
