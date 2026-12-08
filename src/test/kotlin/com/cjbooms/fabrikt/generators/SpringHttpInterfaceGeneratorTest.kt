@@ -143,6 +143,21 @@ class SpringHttpInterfaceGeneratorTest {
         assertThat(clientCode).contains("): WidgetResponse")
     }
 
+    @Test
+    fun `URI builder factory is added without renaming the query parameter`() {
+        val packages = Packages("examples.springHttpInterfaceClient")
+        val sourceApi = SourceApi(readTextResource("/examples/springHttpInterfaceClient/api.yaml"))
+        val clientCode =
+            SpringHttpInterfaceGenerator(packages, sourceApi)
+                .generate(setOf(ClientCodeGenOptionType.SPRING_URI_BUILDER_FACTORY))
+                .clients
+                .toSingleFile()
+
+        assertThatGenerated(clientCode).isEqualTo(
+            "/examples/springHttpInterfaceClient/spring_uri_builder_factory/client/spring_http_interface/SpringHttpInterfaceClient.kt",
+        )
+    }
+
     private fun runTestCase(
         testCaseName: String,
         clientFileName: String = "SpringHttpInterfaceClient.kt",

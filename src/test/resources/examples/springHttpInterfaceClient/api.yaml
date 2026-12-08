@@ -3,6 +3,19 @@ info:
   title: "API Example"
   version: "1.0"
 paths:
+  /items/{id}:
+    get:
+      operationId: getItem
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+        - { name: uriBuilderFactory, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Item
+          content:
+            text/plain:
+              schema: { type: string }
+
   /example-path-1:
     get:
       summary: "GET example path 1"

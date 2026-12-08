@@ -18,6 +18,27 @@ import kotlin.collections.List
 import kotlin.collections.Map
 
 @Suppress("unused")
+public interface ItemsClient {
+    /**
+     *
+     *
+     * @param id
+     * @param uriBuilderFactory
+     */
+    @HttpExchange(
+        url = "/items/{id}",
+        method = "GET",
+        accept = ["text/plain"],
+    )
+    public fun getItem(
+        @PathVariable("id") id: String,
+        @RequestParam("uriBuilderFactory") uriBuilderFactory: String,
+        @RequestHeader additionalHeaders: Map<String, Any> = emptyMap(),
+        @RequestParam additionalQueryParameters: Map<String, Any> = emptyMap(),
+    ): String
+}
+
+@Suppress("unused")
 public interface ExamplePath1Client {
     /**
      * GET example path 1
