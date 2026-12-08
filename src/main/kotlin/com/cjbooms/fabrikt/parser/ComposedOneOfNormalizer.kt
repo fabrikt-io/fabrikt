@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode
 internal object ComposedOneOfNormalizer {
     fun normalize(root: JsonNode): Boolean {
         val schemas = root.path("components").path("schemas") as? ObjectNode ?: return false
-        val references = root.findValues("\$ref").map { it.asText().withDecodedJsonPointerFragment() }.toSet()
+        val references = root.findValues("\$ref").map { it.asText() }.toSet()
         var changed = false
         schemas.properties().asSequence().toList().forEach { (name, schema) ->
             if (schema is ObjectNode && normalizeSchema(name, schema, schemas, root, references)) changed = true
@@ -52,7 +52,6 @@ internal object ComposedOneOfNormalizer {
                     variant
                         .path("\$ref")
                         .asText()
-                        .withDecodedJsonPointerFragment()
                         .substringAfterLast('/')
                         .ifEmpty { "Variant${index + 1}" }
                 val candidate = name + memberName
@@ -78,15 +77,14 @@ internal object ComposedOneOfNormalizer {
             val existing = value.path("mapping")
             val mapping = value.objectNode()
             generated.forEach { (variant, generatedName) ->
-                val originalRef = variant.path("\$ref").asText().withDecodedJsonPointerFragment()
+                val originalRef = variant.path("\$ref").asText()
                 val memberName = originalRef.substringAfterLast('/')
                 val aliases =
                     existing
                         .properties()
                         .asSequence()
                         .filter { (_, target) ->
-                            val targetRef = target.asText().withDecodedJsonPointerFragment()
-                            targetRef == originalRef || targetRef == memberName
+                            target.asText() == originalRef || target.asText() == memberName
                         }.map { it.key }
                         .toList()
                 (aliases.ifEmpty { listOf(memberName) }).forEach { alias ->
@@ -131,7 +129,7 @@ internal object ComposedOneOfNormalizer {
         node: JsonNode,
         root: JsonNode,
     ): JsonNode {
-        val ref = node.path("\$ref").asText().withDecodedJsonPointerFragment()
+        val ref = node.path("\$ref").asText()
         return if (ref.startsWith("#/components/schemas/")) root.at(ref.removePrefix("#")) else node
     }
 

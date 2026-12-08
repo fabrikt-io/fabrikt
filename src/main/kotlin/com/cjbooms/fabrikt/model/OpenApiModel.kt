@@ -1,7 +1,6 @@
 package com.cjbooms.fabrikt.model
 
 import com.cjbooms.fabrikt.parser.OpenApi3ParserAdapter
-import com.cjbooms.fabrikt.parser.withDecodedJsonPointerFragment
 import com.cjbooms.fabrikt.util.OneOfSuperInterfaceCache
 import com.fasterxml.jackson.databind.JsonNode
 import com.reprezen.jsonoverlay.Overlay
@@ -407,7 +406,7 @@ class OpenApiDiscriminator(
     internal val kaizen: Discriminator,
 ) {
     val propertyName: String? get() = kaizen.propertyName
-    val mappings: Map<String, String> get() = kaizen.mappings.orEmpty().mapValues { it.value.withDecodedJsonPointerFragment() }
+    val mappings: Map<String, String> get() = kaizen.mappings ?: emptyMap()
 
     override fun equals(other: Any?): Boolean = other is OpenApiDiscriminator && kaizen == other.kaizen
 

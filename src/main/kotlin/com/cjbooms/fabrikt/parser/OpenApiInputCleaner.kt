@@ -3,6 +3,8 @@ package com.cjbooms.fabrikt.parser
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 internal object OpenApiInputCleaner {
     fun cleanEmptyTypes(node: JsonNode) {
@@ -63,7 +65,7 @@ internal object OpenApiInputCleaner {
             val param = parameters[i]
             if (!param.isObject) continue
             val ref = param.get("\$ref")?.takeIf { it.isTextual }?.asText() ?: continue
-            if (!ref.startsWith('#')) continue
+            if (!ref.startsWith("#/paths/")) continue
             val resolved = resolveJsonPointer(root, ref) ?: continue
             parameters.set(i, resolved.deepCopy())
         }
@@ -73,7 +75,10 @@ internal object OpenApiInputCleaner {
         root: JsonNode,
         ref: String,
     ): JsonNode? {
-        val pointer = decodeJsonPointerFragment(ref.removePrefix("#"))?.takeIf { it.startsWith("/paths/") } ?: return null
+        // Strip the leading '#' to get the JSON Pointer, then URL-decode percent-encoded characters
+        // (e.g. %7B -> '{', %7D -> '}') that appear in path template segments.
+        // Jackson's JsonNode.at() handles the remaining JSON Pointer escapes (~0, ~1) natively.
+        val pointer = URLDecoder.decode(ref.removePrefix("#"), StandardCharsets.UTF_8.name())
         val resolved = root.at(pointer)
         return if (resolved.isMissingNode) null else resolved
     }

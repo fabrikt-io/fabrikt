@@ -27,7 +27,7 @@ class CodeGenTest {
 
     @ParameterizedTest
     @ValueSource(booleans = [false, true])
-    fun `encoded external references generate operations parameters and models`(
+    fun `encoded external path item references generate the operation and response model`(
         chained: Boolean,
         @TempDir directory: Path,
     ) {
@@ -52,12 +52,6 @@ class CodeGenTest {
                             type: object
                             properties:
                               label: { type: string }
-            components:
-              schemas:
-                Widget.Info:
-                  type: object
-                  properties:
-                    summary: { type: string }
             """.trimIndent(),
         )
         val fragment = "#/paths/~1widgets~1%7Bid%7D"
@@ -71,33 +65,7 @@ class CodeGenTest {
               '/widgets/{id}':
                 ${'$'}ref:
             """.trimIndent()
-        val externalParameter = "./child.yaml$fragment/get/parameters/0"
-        val otherPath =
-            """
-            '/other/{id}':
-              get:
-                operationId: getOther
-                parameters:
-                  - ${'$'}ref: '$externalParameter'
-                responses:
-                  '200':
-                    description: A different widget
-                    content:
-                      application/json:
-                        schema:
-                          ${'$'}ref: './child.yaml#%2Fcomponents/schemas/Widget%2EInfo'
-            """.trimIndent().prependIndent("  ")
-        val schemas =
-            """
-            components:
-              schemas:
-                Envelope:
-                  type: object
-                  properties:
-                    widget:
-                      ${'$'}ref: './child.yaml#%2Fcomponents/schemas/Widget%2EInfo'
-            """.trimIndent()
-        Files.writeString(spec, "$root '$document$fragment'\n$otherPath\n$schemas\n")
+        Files.writeString(spec, "$root '$document$fragment'\n")
         if (chained) {
             val nested = Files.createDirectory(directory.resolve("nested"))
             Files.writeString(nested.resolve("alias.yaml"), "$root '../child.yaml$fragment'\n")
@@ -124,8 +92,6 @@ class CodeGenTest {
         assertThat(generated.resolve("client/WidgetsClient.kt").readText())
             .contains("fun getWidget(", "id: String", "ApiResponse<GetWidgetResponse>", "{id}")
         assertThat(generated.resolve("models/GetWidgetResponse.kt").readText()).contains("val label: String?")
-        assertThat(generated.resolve("client/OtherClient.kt").readText()).contains("fun getOther(", "id: String", "ApiResponse<WidgetInfo>")
-        assertThat(generated.resolve("models/WidgetInfo.kt").readText()).contains("val summary: String?")
     }
 
     @Test

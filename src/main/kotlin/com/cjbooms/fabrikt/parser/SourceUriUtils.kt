@@ -26,10 +26,3 @@ internal fun decodeJsonPointerFragment(fragment: String): String? {
         }
     return pointer.takeIf { it.startsWith('/') }
 }
-
-internal fun String.withDecodedJsonPointerFragment(): String {
-    val fragment = substringAfter('#', "")
-    if ('%' !in fragment) return this
-    val pointer = decodeJsonPointerFragment(fragment) ?: return this
-    return "${substringBefore('#')}#$pointer"
-}

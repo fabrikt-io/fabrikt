@@ -113,16 +113,7 @@ class KotlinSerializationModelGeneratorTest {
         }
         val basePackage = "examples.${testCaseName.replace("/", ".")}"
         val apiLocation = javaClass.getResource("/examples/$testCaseName/api.yaml")!!
-        val spec = apiLocation.readText()
-        val sourceApi =
-            SourceApi(
-                if (testCaseName == "discriminatorMappingSuffix") {
-                    spec.replace("XCHILD: '#/components/schemas/XChildActionA'", "XCHILD: '#/components/schemas/%58ChildActionA'")
-                } else {
-                    spec
-                },
-                baseUri = apiLocation.toURI(),
-            )
+        val sourceApi = SourceApi(apiLocation.readText(), baseUri = apiLocation.toURI())
 
         val models =
             ModelGenerator(

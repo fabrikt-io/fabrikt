@@ -3,18 +3,14 @@ package com.cjbooms.fabrikt.parser
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
-import org.junit.jupiter.params.ParameterizedTest
-import org.junit.jupiter.params.provider.ValueSource
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 
 class SourceOpenApiDocumentGraphParserTest {
-    @ParameterizedTest
-    @ValueSource(strings = ["#/${'$'}defs/User", "#%2F%24defs%2F%55ser"])
+    @Test
     fun `loads YAML and JSON schema documents recursively from files`(
-        fragment: String,
         @TempDir tempDir: Path,
     ) {
         val rootUri = tempDir.resolve("openapi.yaml").toUri()
@@ -50,7 +46,7 @@ class SourceOpenApiDocumentGraphParserTest {
                 openApiWithSchemas(
                     """
                     User:
-                      ${'$'}ref: 'schemas.yaml$fragment'
+                      ${'$'}ref: 'schemas.yaml#/${'$'}defs/User'
                     """,
                 ),
                 rootUri,
