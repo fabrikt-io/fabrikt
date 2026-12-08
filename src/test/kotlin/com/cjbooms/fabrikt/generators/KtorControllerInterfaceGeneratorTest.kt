@@ -262,7 +262,7 @@ class KtorControllerInterfaceGeneratorTest {
     @Test
     fun `ensure generates ByteArrayStream body parameter and response for string with format binary`() {
         MutableSettings.addOption(CodeGenTypeOverride.BYTEARRAY_AS_INPUTSTREAM)
-        val api = SourceApi(readTextResource("/examples/byteArrayStream/api.yaml"))
+        val api = SourceApi(readTextResource("/examples/binary/api.yaml"))
         val generator =
             KtorControllerInterfaceGenerator(
                 Packages(basePackage),
@@ -272,7 +272,7 @@ class KtorControllerInterfaceGeneratorTest {
         val lib = generator.generateLibrary()
 
         val fileStr = controllers.toSingleFile(lib)
-        val expectedControllers = "/examples/byteArrayStream/controllers/ktor/Controllers.kt"
+        val expectedControllers = "/examples/binary/bytearray_as_inputstream/controllers/ktor/Controllers.kt"
 
         assertThatGenerated(fileStr).isEqualTo(expectedControllers)
     }

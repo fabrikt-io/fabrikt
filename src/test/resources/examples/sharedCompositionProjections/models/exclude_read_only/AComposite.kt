@@ -1,0 +1,3 @@
+package examples.sharedCompositionProjections.models
+
+public interface AComposite

@@ -41,7 +41,6 @@ class OkHttpClientGeneratorTest {
             "okHttpClientPostWithoutRequestBody",
             "pathLevelParameters",
             "parameterNameClash",
-            "byteArrayStream",
             "multipartUpload",
             "propertyPathRefParameter",
         )
@@ -143,6 +142,28 @@ class OkHttpClientGeneratorTest {
         } else {
             "/examples/$testCaseName/client/$fileName"
         }
+
+    @Test
+    fun `binary bodies are streamed when BYTEARRAY_AS_INPUTSTREAM is set`() {
+        MutableSettings.addOption(CodeGenTypeOverride.BYTEARRAY_AS_INPUTSTREAM)
+        val packages = Packages("examples.binary")
+        val sourceApi = SourceApi(readTextResource("/examples/binary/api.yaml"))
+        val expected = "/examples/binary/bytearray_as_inputstream"
+
+        val models = ModelGenerator(packages, sourceApi).generate().toSingleFile()
+        val client =
+            OkHttpClientGenerator(packages, sourceApi, Paths.get("src/main/kotlin"))
+                .generate(emptySet())
+                .clients
+                .toSingleFile()
+        val library = OkHttpSimpleClientGenerator(packages, sourceApi).generateLibrary(emptySet()).filterIsInstance<SimpleFile>()
+
+        assertThatGenerated(models).isEqualTo("$expected/models/ClientModels.kt")
+        assertThatGenerated(client).isEqualTo("$expected/client/ApiClient.kt")
+        listOf("HttpUtil.kt", "ApiModels.kt", "OAuth.kt").forEach {
+            assertThatGenerated(library.contentOf(it)).isEqualTo("$expected/client/$it")
+        }
+    }
 
     @Test
     fun `correct api client, models and library files are generated with external reference solution mode AGGRESSIVE`() {

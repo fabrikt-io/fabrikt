@@ -36,8 +36,8 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`enumPolymorphicDiscriminator`](../src/test/resources/examples/enumPolymorphicDiscriminator) | `api.yaml` | `models/` | Uses enum-based discriminator properties across polymorphic hierarchies. |
 | [`externalPolymorphicDiscriminator`](../src/test/resources/examples/externalPolymorphicDiscriminator) | `api.yaml` | `models/` | Resolves polymorphic schemas referencing external discriminator definitions. |
 | [`faultTolerantEnums`](../src/test/resources/examples/faultTolerantEnums) | `api.yaml` | `models/` | Emits fallback unknown constants for extensible or fault-tolerant enum schemas. |
-| [`fileComment`](../src/test/resources/examples/fileComment) | `api.yaml` | `models/` | Prepends custom file header comments to all generated source files. |
-| [`generatedAnnotation`](../src/test/resources/examples/generatedAnnotation) | `api.yaml` | `models/` | Emits `@Generated` annotations on classes for compiler tooling. |
+| [`fileComment`](../src/test/resources/examples/fileComment) | `api.yaml` | `models/`, `client/`, `controllers/`, `add_generated_annotation/` | Adds a file header comment to generated files. `add_generated_annotation/` holds the `@Generated` output for every model, client, and controller target. |
+| [`frameworkModelAnnotations`](../src/test/resources/examples/frameworkModelAnnotations) | `api.yaml` | `models/<option>/` | Adds framework annotations for each model option. `<option>` is the lowercase option constant: `QUARKUS_REFLECTION`, `MICRONAUT_INTROSPECTION`, `MICRONAUT_SERDEABLE`, `MICRONAUT_REFLECTION`. |
 | [`inLinedObject`](../src/test/resources/examples/inLinedObject) | `api.yaml` | `models/` | Generates models for inline object definitions inside parameters and responses. |
 | [`inlineErrorResponses`](../src/test/resources/examples/inlineErrorResponses) | `api.yaml` | `models/` | Generates typed response model classes for inline error schema definitions. |
 | [`inlineResponseObject`](../src/test/resources/examples/inlineResponseObject) | `api.yaml` | `models/` | Emits nested response data classes for unreferenced inline response bodies. |
@@ -51,9 +51,6 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`leadingUnderscoreProperty`](../src/test/resources/examples/leadingUnderscoreProperty) | `api.yaml` | `models/` | Preserves and sanitizes property names starting with leading underscores. |
 | [`mapExamples`](../src/test/resources/examples/mapExamples) | `api.yaml` | `models/` | Generates map collections with typed keys and values. |
 | [`mapExamplesNonNullValues`](../src/test/resources/examples/mapExamplesNonNullValues) | `api.yaml` | `models/` | Generates maps enforcing non-null values for declared schemas. |
-| [`micronautIntrospectedModels`](../src/test/resources/examples/micronautIntrospectedModels) | `api.yaml` | `models/` | Adds `@Introspected` annotations to generated models for Micronaut runtime reflection. |
-| [`micronautReflectionModels`](../src/test/resources/examples/micronautReflectionModels) | `api.yaml` | `models/` | Generates reflection configuration metadata for Micronaut targets. |
-| [`micronautSerdeModels`](../src/test/resources/examples/micronautSerdeModels) | `api.yaml` | `models/` | Emits Micronaut Serde annotations for compile-time serialization. |
 | [`mixedTypeUnion`](../src/test/resources/examples/mixedTypeUnion) | `api.yaml` | `models/` | Handles schemas combining multiple disparate primitive and object types. |
 | [`mixingCamelSnakeLispCase`](../src/test/resources/examples/mixingCamelSnakeLispCase) | `api.yaml` | `models/` | Sanitizes and standardizes mixed casing styles into idiomatic Kotlin camelCase. |
 | [`modelSuffix`](../src/test/resources/examples/modelSuffix) | `api.yaml` | `models/` | Appends custom name suffixes (e.g. `Dto`) to all generated model classes. |
@@ -67,7 +64,6 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`polymorphicModels`](../src/test/resources/examples/polymorphicModels) | `api.yaml` | `models/` | Generates inheritance hierarchies from legacy `allOf` discriminated schemas. |
 | [`primitiveTypes`](../src/test/resources/examples/primitiveTypes) | `api.yaml` | `models/` | Generates Kotlin representations for OpenAPI primitive and scalar data types. |
 | [`propertyPathRefParameter`](../src/test/resources/examples/propertyPathRefParameter) | `api.yaml` | `models/` | Resolves parameter references defined through JSON path pointers. |
-| [`quarkusReflectionModels`](../src/test/resources/examples/quarkusReflectionModels) | `api.yaml` | `models/` | Emits Quarkus `@RegisterForReflection` annotations on generated models. |
 | [`redundantHierarchyUnion`](../src/test/resources/examples/redundantHierarchyUnion) | `api.yaml` | `models/` | Normalizes redundant union definitions within class hierarchies. |
 | [`requestBodiesSchema`](../src/test/resources/examples/requestBodiesSchema) | `api.yaml` | `models/` | Generates dedicated models from top-level `components/requestBodies`. |
 | [`requiredReadOnly`](../src/test/resources/examples/requiredReadOnly) | `api.yaml` | `models/` | Preserves required property validation on readOnly schema properties. |
@@ -86,9 +82,8 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`sharedCompositionContracts`](../src/test/resources/examples/sharedCompositionContracts) | `api.yaml` | `models/` | Emits shared Kotlin interfaces for models sharing common properties via `allOf`. |
 | [`sharedCompositionExternal`](../src/test/resources/examples/sharedCompositionExternal) | `api.yaml` | `models/` | Generates shared composition interfaces referencing external specification files. |
 | [`sharedCompositionMappedContracts`](../src/test/resources/examples/sharedCompositionMappedContracts) | `api.yaml` | `models/` | Maps shared property contracts with custom property type mappings. |
+| [`sharedCompositionProjections`](../src/test/resources/examples/sharedCompositionProjections) | `api.yaml` | `models/exclude_read_only/`, `models/exclude_write_only/` | Projects shared composition contracts onto request (`EXCLUDE_READ_ONLY`) and response (`EXCLUDE_WRITE_ONLY`) models. |
 | [`sharedCompositionRefinements`](../src/test/resources/examples/sharedCompositionRefinements) | `api.yaml` | `models/` | Refines property types and constraints in specialized composed models. |
-| [`sharedCompositionRequestProjection`](../src/test/resources/examples/sharedCompositionRequestProjection) | `api.yaml` | `models/` | Generates request-specific shared composition contract interfaces. |
-| [`sharedCompositionResponseProjection`](../src/test/resources/examples/sharedCompositionResponseProjection) | `api.yaml` | `models/` | Generates response-specific shared composition contract interfaces. |
 | [`sharedCompositionUnions`](../src/test/resources/examples/sharedCompositionUnions) | `api.yaml` | `models/` | Generates shared interfaces across unions of composed model types. |
 | [`singleAllOf`](../src/test/resources/examples/singleAllOf) | `api.yaml` | `models/` | Flattens single-element `allOf` schemas into standard Kotlin data classes. |
 | [`singletonHierarchyUnion`](../src/test/resources/examples/singletonHierarchyUnion) | `api.yaml` | `models/` | Generates intermediate `<Name>Contract` sealed interfaces for single-subtype unions in class trees. |
@@ -142,9 +137,8 @@ Each entry links to the fixture directory and lists its input specification, gen
 | Directory | Spec Input | Key Generated Output | Description |
 |---|---|---|---|
 | [`arrays`](../src/test/resources/examples/arrays) | `api.yaml` | `models/`, `controllers/` | Generates typed list and set collections with array item schema constraints. |
-| [`binary`](../src/test/resources/examples/binary) | `api.yaml` | `models/`, `controllers/` | Handles `application/octet-stream` binary payloads in client and controller targets. |
+| [`binary`](../src/test/resources/examples/binary) | `api.yaml` | `models/`, `controllers/`, `bytearray_as_inputstream/` | Maps `format: binary` to `ByteArray`. `bytearray_as_inputstream/` holds the `InputStream` OkHttp client, controller, and model output. |
 | [`boundedModelNameCollisions`](../src/test/resources/examples/boundedModelNameCollisions) | `api.yaml` | `models/`, `controllers/` | Disambiguates naming collisions between generated models and standard library classes. |
-| [`byteArrayStream`](../src/test/resources/examples/byteArrayStream) | `api.yaml` | `client/`, `controllers/`, `models/` | Generates streaming `ByteArray` and `InputStream` endpoints for binary data. |
 | [`cookieParameters`](../src/test/resources/examples/cookieParameters) | `api.yaml` | `client/`, `controllers/`, `models/` | Binds and sends HTTP cookie parameters in client and controller interfaces. |
 | [`dependenciesGradle`](../src/test/resources/examples/dependenciesGradle) | — | `dependencies` | Emits Gradle dependency notation for libraries required by generated source code. |
 | [`dependenciesMaven`](../src/test/resources/examples/dependenciesMaven) | — | `dependencies` | Emits Maven dependency notation for libraries required by generated source code. |

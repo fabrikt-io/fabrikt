@@ -103,13 +103,13 @@ tasks {
     )
     val generateCompositionRequestProjectionCodeTask = createGenerateCodeTask(
         "generateCompositionRequestProjectionCode",
-        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionRequestProjection/api.yaml",
+        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionProjections/api.yaml",
         "com.example.compositionrequestprojection",
         listOf("--http-model-opts", "SHARED_COMPOSITION_CONTRACTS", "--validation-library", "jakarta_validation", "--serialization-library", "jackson", "--http-model-opts", "EXCLUDE_READ_ONLY")
     )
     val generateCompositionResponseProjectionCodeTask = createGenerateCodeTask(
         "generateCompositionResponseProjectionCode",
-        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionResponseProjection/api.yaml",
+        "${rootProject.projectDir}/src/test/resources/examples/sharedCompositionProjections/api.yaml",
         "com.example.compositionresponseprojection",
         listOf("--http-model-opts", "SHARED_COMPOSITION_CONTRACTS", "--validation-library", "jakarta_validation", "--serialization-library", "jackson", "--http-model-opts", "EXCLUDE_WRITE_ONLY")
     )
