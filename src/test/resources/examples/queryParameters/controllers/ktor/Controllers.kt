@@ -30,11 +30,13 @@ public interface QueryParamsController {
      *
      * @param name
      * @param order
+     * @param filter
      * @param call Decorated ApplicationCall with additional typed respond methods
      */
     public suspend fun `get`(
         name: String,
         order: EnumQueryParam?,
+        filter: String?,
         call: TypedApplicationCall<QueryParamsResult>,
     )
 
@@ -52,7 +54,8 @@ public interface QueryParamsController {
                         "order",
                         call.application.conversionService,
                     )
-                controller.get(name, order, TypedApplicationCall(call))
+                val filter = call.request.queryParameters.getTyped<kotlin.String>("${'$'}filter")
+                controller.get(name, order, filter, TypedApplicationCall(call))
             }
         }
 

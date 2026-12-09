@@ -258,16 +258,18 @@ class KtorControllerInterfaceGenerator(
             val queryMethodName = "getTypedOrFail"
             if (param.requiresKtorDataConversionPlugin()) {
                 builder.addStatement(
-                    "val ${param.name} = %M.parameters.%M<$typeName>(\"${param.originalName}\", call.application.%M)",
+                    "val ${param.name} = %M.parameters.%M<$typeName>(%S, call.application.%M)",
                     MemberName("io.ktor.server.application", "call"),
                     MemberName(packages.controllers, queryMethodName),
+                    param.originalName,
                     MemberName("io.ktor.server.plugins.dataconversion", "conversionService"),
                 )
             } else {
                 builder.addStatement(
-                    "val ${param.name} = %M.parameters.%M<$typeName>(\"${param.originalName}\")",
+                    "val ${param.name} = %M.parameters.%M<$typeName>(%S)",
                     MemberName("io.ktor.server.application", "call"),
                     MemberName(packages.controllers, queryMethodName),
+                    param.originalName,
                 )
             }
         }
@@ -275,13 +277,15 @@ class KtorControllerInterfaceGenerator(
         headerParams.forEach { param ->
             if (param.isRequired) {
                 builder.addStatement(
-                    "val ${param.name} = %M.request.headers.getOrFail(\"${param.originalName}\")",
+                    "val ${param.name} = %M.request.headers.getOrFail(%S)",
                     MemberName("io.ktor.server.application", "call"),
+                    param.originalName,
                 )
             } else {
                 builder.addStatement(
-                    "val ${param.name} = %M.request.headers[\"${param.originalName}\"]",
+                    "val ${param.name} = %M.request.headers[%S]",
                     MemberName("io.ktor.server.application", "call"),
+                    param.originalName,
                 )
             }
         }
@@ -289,14 +293,17 @@ class KtorControllerInterfaceGenerator(
         cookieParams.forEach { param ->
             if (param.isRequired) {
                 builder.addStatement(
-                    "val ${param.name} = %M.request.cookies[\"${param.originalName}\"] ?: throw %M(\"${param.originalName}\")",
+                    "val ${param.name} = %M.request.cookies[%S] ?: throw %M(%S)",
                     MemberName("io.ktor.server.application", "call"),
+                    param.originalName,
                     MemberName("io.ktor.server.plugins", "MissingRequestParameterException"),
+                    param.originalName,
                 )
             } else {
                 builder.addStatement(
-                    "val ${param.name} = %M.request.cookies[\"${param.originalName}\"]",
+                    "val ${param.name} = %M.request.cookies[%S]",
                     MemberName("io.ktor.server.application", "call"),
+                    param.originalName,
                 )
             }
         }
@@ -307,16 +314,18 @@ class KtorControllerInterfaceGenerator(
 
             if (param.requiresKtorDataConversionPlugin()) {
                 builder.addStatement(
-                    "val ${param.name} = %M.request.queryParameters.%M<$typeName>(\"${param.originalName}\", call.application.%M)",
+                    "val ${param.name} = %M.request.queryParameters.%M<$typeName>(%S, call.application.%M)",
                     MemberName("io.ktor.server.application", "call"),
                     MemberName(packages.controllers, queryMethodName),
+                    param.originalName,
                     MemberName("io.ktor.server.plugins.dataconversion", "conversionService"),
                 )
             } else {
                 builder.addStatement(
-                    "val ${param.name} = %M.request.queryParameters.%M<$typeName>(\"${param.originalName}\")",
+                    "val ${param.name} = %M.request.queryParameters.%M<$typeName>(%S)",
                     MemberName("io.ktor.server.application", "call"),
                     MemberName(packages.controllers, queryMethodName),
+                    param.originalName,
                 )
             }
         }
