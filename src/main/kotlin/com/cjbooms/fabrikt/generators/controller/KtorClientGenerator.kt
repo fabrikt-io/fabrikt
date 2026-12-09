@@ -102,45 +102,7 @@ class KtorClientGenerator(
                                                 }
 
                                             addStatement("val basePath = apiConfiguration.basePath.trimEnd('/')")
-                                            if (queryParams.isEmpty()) {
-                                                addStatement("val url = basePath + %P", urlBuilder)
-                                            } else {
-                                                add("val url = buildString {\n")
-                                                indent()
-                                                addStatement("append(basePath)")
-                                                addStatement("append(%P)", urlBuilder)
-                                                addStatement("val params = buildList {")
-                                                indent()
-                                                queryParams.forEach { param ->
-                                                    val isArrayType = param.typeInfo is KotlinTypeInfo.Array
-                                                    if (isArrayType) {
-                                                        if (param.isRequired) {
-                                                            addStatement(
-                                                                "%N.forEach { add(\"%L=\${it}\") }",
-                                                                param.name,
-                                                                param.originalName,
-                                                            )
-                                                        } else {
-                                                            addStatement(
-                                                                "%N?.forEach { add(\"%L=\${it}\") }",
-                                                                param.name,
-                                                                param.originalName,
-                                                            )
-                                                        }
-                                                    } else {
-                                                        if (param.isRequired) {
-                                                            addStatement("add(\"%L=\${%N}\")", param.originalName, param.name)
-                                                        } else {
-                                                            addStatement("%N?.let { add(\"%L=\${it}\") }", param.name, param.originalName)
-                                                        }
-                                                    }
-                                                }
-                                                unindent()
-                                                addStatement("}")
-                                                addStatement("if (params.isNotEmpty()) append(\"?\").append(params.joinToString(\"&\"))")
-                                                unindent()
-                                                addStatement("}")
-                                            }
+                                            addStatement("val url = basePath + %P", urlBuilder)
                                         }.addStatement("")
                                         // Start try block
                                         .beginControlFlow("return try")
@@ -161,6 +123,28 @@ class KtorClientGenerator(
                                         .apply {
                                             if (verb == "query") {
                                                 addStatement("method = %T(%S)", ClassName("io.ktor.http", "HttpMethod"), "QUERY")
+                                            }
+                                            queryParams.forEach { param ->
+                                                val parameterFunction = MemberName("io.ktor.client.request", "parameter")
+                                                if (param.typeInfo is KotlinTypeInfo.Array) {
+                                                    if (param.isRequired) {
+                                                        addStatement(
+                                                            "%N.forEach { %M(%S, it) }",
+                                                            param.name,
+                                                            parameterFunction,
+                                                            param.originalName,
+                                                        )
+                                                    } else {
+                                                        addStatement(
+                                                            "%N?.forEach { %M(%S, it) }",
+                                                            param.name,
+                                                            parameterFunction,
+                                                            param.originalName,
+                                                        )
+                                                    }
+                                                } else {
+                                                    addStatement("%M(%S, %N)", parameterFunction, param.originalName, param.name)
+                                                }
                                             }
                                             addStatement(
                                                 "%M(\"Accept\", \"application/json\")",

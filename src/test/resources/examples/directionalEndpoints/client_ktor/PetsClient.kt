@@ -10,6 +10,7 @@ import io.ktor.client.call.body
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.`header`
 import io.ktor.client.request.headers
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -38,21 +39,13 @@ public class PetsClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<PetResponse> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/pets""")
-                val params =
-                    buildList {
-                        status?.let { add("status=$it") }
-                        state?.let { add("state=$it") }
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/pets"""
 
         return try {
             val response =
                 httpClient.post(url) {
+                    parameter("status", status)
+                    parameter("state", state)
                     `header`("Accept", "application/json")
                     `header`("Content-Type", "application/json")
                     setBody(pet)
