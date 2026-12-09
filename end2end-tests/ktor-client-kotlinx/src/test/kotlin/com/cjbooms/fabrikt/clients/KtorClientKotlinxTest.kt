@@ -17,6 +17,7 @@ import com.marcinziolo.kotlin.wiremock.like
 import com.marcinziolo.kotlin.wiremock.post
 import com.marcinziolo.kotlin.wiremock.returns
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.havingExactly
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
@@ -243,9 +244,7 @@ class KtorClientKotlinxTest {
             wiremock.verify(
                 getRequestedFor(urlPathEqualTo("/catalogs/catalog-a/search"))
                     .withQueryParam("query", equalTo(queryValue))
-                    .withQueryParam("listParam", equalTo(listValues[0]))
-                    .withQueryParam("listParam", equalTo(listValues[1]))
-                    .withQueryParam("listParam", equalTo(listValues[2]))
+                    .withQueryParam("listParam", havingExactly(*listValues.toTypedArray()))
                     .withoutQueryParam("injected")
             )
 
