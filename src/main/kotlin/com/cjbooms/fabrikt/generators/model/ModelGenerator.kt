@@ -383,6 +383,7 @@ class ModelGenerator(
                 )
             }
         }
+        captureExternalResponseSchemas()
         val processed = mutableMapOf<String, MutableSet<String>>()
         while (true) {
             if (ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS in options) addMappedCompositionContracts(models)
@@ -864,6 +865,19 @@ class ModelGenerator(
             }
         }
 
+    private fun captureExternalResponseSchemas() {
+        val documentUrl = sourceApi.baseUri.toURL().toExternalForm()
+        val visited = mutableSetOf<String>()
+        sourceApi.openApi3.paths.values
+            .asSequence()
+            .flatMap { it.operations.values }
+            .flatMap { it.responses.values }
+            .flatMap { it.contentMediaTypes.values }
+            .map { it.schema }
+            .filter { it.isPresent && it.documentUrl?.let { url -> url != documentUrl } == true }
+            .forEach { it.captureMissingExternalSchemas(documentUrl, visited, namedComponentsOnly = true) }
+    }
+
     private fun Schema.captureMissingExternalSchemas(apiDocUrl: String) {
         captureMissingExternalSchemas(apiDocUrl, mutableSetOf())
     }
@@ -871,18 +885,20 @@ class ModelGenerator(
     private fun Schema.captureMissingExternalSchemas(
         apiDocUrl: String,
         visited: MutableSet<String>,
+        namedComponentsOnly: Boolean = false,
     ) {
         if (!visited.add("${getDocumentUrl()}#${name ?: jsonPathFromRoot}")) return
         nestedSchemas().forEach { schema ->
-            val docUrl = schema.getDocumentUrl()
-            if (docUrl != apiDocUrl) {
+            val docUrl = if (namedComponentsOnly) schema.documentUrl else schema.getDocumentUrl()
+            if (docUrl != null && docUrl != apiDocUrl && (!namedComponentsOnly || schema.isNamedComponent())) {
                 try {
-                    externalApiSchemas.getOrPut(docUrl) { mutableSetOf() }.add(schema.safeName())
+                    val name = if (namedComponentsOnly) schema.componentKey() else schema.safeName()
+                    externalApiSchemas.getOrPut(docUrl) { mutableSetOf() }.add(name)
                 } catch (_: MalformedURLException) {
                     // skip
                 }
             }
-            schema.captureMissingExternalSchemas(apiDocUrl, visited)
+            schema.captureMissingExternalSchemas(apiDocUrl, visited, namedComponentsOnly)
         }
     }
 

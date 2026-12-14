@@ -1,10 +1,26 @@
 openapi: 3.0.0
-paths: {}
+paths:
+  /external:
+    get:
+      operationId: getExternal
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExternalPathResponse'
 info:
   title: ""
   version: ""
 components:
   schemas:
+    ExternalPathResponse:
+      type: object
+      properties:
+        label:
+          type: string
+
     ExternalObject:
       type: object
       properties:
