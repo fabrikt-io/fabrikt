@@ -4,6 +4,7 @@ import examples.tagGrouping.models.Owner
 import examples.tagGrouping.models.Pet
 import examples.tagGrouping.models.Vehicle
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -18,6 +19,7 @@ import io.ktor.server.routing.Route
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.`get`
 import io.ktor.server.routing.post
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
@@ -27,6 +29,7 @@ import kotlin.Int
 import kotlin.String
 import kotlin.Suppress
 import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface PetController {
     /**
@@ -86,6 +89,42 @@ public interface PetController {
     )
 
     public companion object {
+        private val listPetsMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "listPets",
+                path = "/pets",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val createPetMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "createPet",
+                path = "/pets",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val getPetByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "getPetById",
+                path = "/pets/{petId}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val deletePetMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "deletePet",
+                path = "/pets/{petId}",
+                method = HttpMethod.Delete,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Pet resource
          *
@@ -98,19 +137,19 @@ public interface PetController {
             `get`("/pets") {
                 val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
                 controller.listPets(limit, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, listPetsMeta)
             post("/pets") {
                 val pet = call.receive<Pet>()
                 controller.createPet(pet, call)
-            }
+            }.attributes.put(OperationMetadataKey, createPetMeta)
             `get`("/pets/{petId}") {
                 val petId = call.parameters.getTypedOrFail<java.util.UUID>("petId", call.application.conversionService)
                 controller.getPetById(petId, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getPetByIdMeta)
             delete("/pets/{petId}") {
                 val petId = call.parameters.getTypedOrFail<java.util.UUID>("petId", call.application.conversionService)
                 controller.deletePet(petId, call)
-            }
+            }.attributes.put(OperationMetadataKey, deletePetMeta)
         }
 
         /**
@@ -206,6 +245,33 @@ public interface OwnerController {
     )
 
     public companion object {
+        private val listOwnersMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "listOwners",
+                path = "/owners",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val createOwnerMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "createOwner",
+                path = "/owners",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val listPetsByOwnerMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "listPetsByOwner",
+                path = "/owners/{ownerId}/pets",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Owner resource
          *
@@ -216,15 +282,15 @@ public interface OwnerController {
         public fun Route.ownerRoutes(controller: OwnerController) {
             `get`("/owners") {
                 controller.listOwners(TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, listOwnersMeta)
             post("/owners") {
                 val owner = call.receive<Owner>()
                 controller.createOwner(owner, call)
-            }
+            }.attributes.put(OperationMetadataKey, createOwnerMeta)
             `get`("/owners/{ownerId}/pets") {
                 val ownerId = call.parameters.getTypedOrFail<java.util.UUID>("ownerId", call.application.conversionService)
                 controller.listPetsByOwner(ownerId, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, listPetsByOwnerMeta)
         }
 
         /**
@@ -306,6 +372,24 @@ public interface VehicleController {
     )
 
     public companion object {
+        private val listVehiclesMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "listVehicles",
+                path = "/vehicles",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val createVehicleMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "createVehicle",
+                path = "/vehicles",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Vehicle resource
          *
@@ -315,11 +399,11 @@ public interface VehicleController {
         public fun Route.vehicleRoutes(controller: VehicleController) {
             `get`("/vehicles") {
                 controller.listVehicles(TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, listVehiclesMeta)
             post("/vehicles") {
                 val vehicle = call.receive<Vehicle>()
                 controller.createVehicle(vehicle, call)
-            }
+            }.attributes.put(OperationMetadataKey, createVehicleMeta)
         }
 
         /**
@@ -398,3 +482,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")

@@ -2,6 +2,7 @@ package examples.parameterNameClash.controllers
 
 import examples.parameterNameClash.models.SomeObject
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -14,12 +15,15 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
 import io.ktor.server.routing.post
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface ExampleController {
     /**
@@ -56,6 +60,24 @@ public interface ExampleController {
     )
 
     public companion object {
+        private val getByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/example/{b}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val postMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/example",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Example resource
          *
@@ -67,12 +89,12 @@ public interface ExampleController {
                 val pathB = call.parameters.getTypedOrFail<kotlin.String>("b")
                 val queryB = call.request.queryParameters.getTypedOrFail<kotlin.String>("b")
                 controller.getById(pathB, queryB, call)
-            }
+            }.attributes.put(OperationMetadataKey, getByIdMeta)
             post("/example") {
                 val querySomeObject = call.request.queryParameters.getTypedOrFail<kotlin.String>("someObject")
                 val bodySomeObject = call.receive<SomeObject>()
                 controller.post(querySomeObject, bodySomeObject, call)
-            }
+            }.attributes.put(OperationMetadataKey, postMeta)
         }
 
         /**
@@ -151,3 +173,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")

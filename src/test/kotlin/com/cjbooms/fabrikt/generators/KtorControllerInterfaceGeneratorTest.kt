@@ -236,6 +236,7 @@ class KtorControllerInterfaceGeneratorTest {
 
         extraSpecs.forEach {
             singleFileBuilder.addType(it.spec)
+            it.properties.forEach(singleFileBuilder::addProperty)
         }
 
         val singleFileString = singleFileBuilder.build().toString()
@@ -275,5 +276,164 @@ class KtorControllerInterfaceGeneratorTest {
         val expectedControllers = "/examples/binary/bytearray_as_inputstream/controllers/ktor/Controllers.kt"
 
         assertThatGenerated(fileStr).isEqualTo(expectedControllers)
+    }
+
+    @Test
+    fun `generates OperationMetadata library type and OperationMetadataKey`() {
+        val api = SourceApi(readTextResource("/examples/tagGrouping/api.yaml"))
+        val generator = KtorControllerInterfaceGenerator(Packages(basePackage), api)
+
+        val libraryFiles = generator.generateLibrary().toFileSpec()
+        val metadataFile = libraryFiles.find { it.name == "OperationMetadata" }
+
+        assertThat(metadataFile).isNotNull()
+        val content = Linter.lintString(metadataFile.toString())
+        assertThat(content).contains("public data class OperationMetadata(")
+        assertThat(content).contains("public val operationId: String?,")
+        assertThat(content).contains("public val path: String,")
+        assertThat(content).contains("public val method: HttpMethod,")
+        assertThat(content).contains("public val security: List<Map<String, List<String>>>,")
+        assertThat(content).contains("public val extensions: Map<String, Any?>,")
+        assertThat(content).contains(
+            "public val OperationMetadataKey: AttributeKey<OperationMetadata> =\n    AttributeKey(\"OperationMetadata\")",
+        )
+    }
+
+    @Test
+    fun `attaches OperationMetadata with resolved security and vendor extensions to routes`() {
+        val spec =
+            """
+            openapi: 3.0.3
+            info:
+              title: Pet Store API
+              version: 1.0.0
+            security:
+              - globalAuth: [read:all]
+            paths:
+              /pets:
+                get:
+                  tags: [pets]
+                  operationId: listPets
+                  security:
+                    - userAuth: []
+                    - adminAuth: [pets:write]
+                      tenantHeader: []
+                  x-token-verification: offline
+                  x-rate-limit: 100
+                  x-enabled: true
+                  x-ratio: 0.75
+                  x-nullable: null
+                  x-roles: [reader, writer]
+                  x-nested:
+                    key: value
+                    nestedFlag: false
+                  responses:
+                    '200':
+                      description: OK
+                post:
+                  tags: [pets]
+                  responses:
+                    '201':
+                      description: Created
+              /pets/public:
+                get:
+                  tags: [pets]
+                  operationId: publicPets
+                  security: []
+                  responses:
+                    '200':
+                      description: OK
+              /pets/prohibited:
+                get:
+                  tags: [pets]
+                  operationId: prohibitedPets
+                  security:
+                    - {}
+                  responses:
+                    '200':
+                      description: OK
+            """.trimIndent()
+
+        val generator =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                SourceApi(spec),
+                setOf(ControllerCodeGenOptionType.GROUP_BY_TAG),
+            )
+        val generated = generator.generate().toSingleFile(generator.generateLibrary())
+
+        // Operation with multi-scheme OR + AND security, scopes, and rich x-* extensions
+        assertThat(generated).contains("private val listPetsMeta: OperationMetadata =")
+        assertThat(generated).contains("operationId = \"listPets\",")
+        assertThat(generated).contains("path = \"/pets\",")
+        assertThat(generated).contains("method = HttpMethod.Get,")
+        assertThat(generated).contains("\"userAuth\" to emptyList()")
+        assertThat(generated).contains("\"adminAuth\" to listOf(\"pets:write\")")
+        assertThat(generated).contains("\"tenantHeader\" to emptyList()")
+        assertThat(generated).contains("\"x-token-verification\" to \"offline\"")
+        assertThat(generated).contains("\"x-rate-limit\" to 100")
+        assertThat(generated).contains("\"x-enabled\" to true")
+        assertThat(generated).contains("\"x-ratio\" to 0.75")
+        assertThat(generated).contains("\"x-nullable\" to null")
+        assertThat(generated).contains("\"x-roles\" to listOf(\"reader\", \"writer\")")
+        assertThat(generated).contains("\"x-nested\" to mapOf(\"key\" to \"value\", \"nestedFlag\" to false)")
+        assertThat(generated).contains("}.attributes.put(OperationMetadataKey, listPetsMeta)")
+
+        // Omitted operationId inherits global security and has empty extensions
+        assertThat(generated).contains("private val postMeta: OperationMetadata =")
+        assertThat(generated).contains("operationId = null,")
+        assertThat(generated).contains("method = HttpMethod.Post,")
+        assertThat(generated).contains("\"globalAuth\" to listOf(\"read:all\")")
+        assertThat(generated).contains("extensions = emptyMap(),")
+        assertThat(generated).contains("}.attributes.put(OperationMetadataKey, postMeta)")
+
+        // Explicit security: [] clears global security
+        assertThat(generated).contains("private val publicPetsMeta: OperationMetadata =")
+        assertThat(generated).contains("security = emptyList(),")
+        assertThat(generated).contains("}.attributes.put(OperationMetadataKey, publicPetsMeta)")
+
+        // Explicit security: [{}] yields listOf(emptyMap())
+        assertThat(generated).contains("private val prohibitedPetsMeta: OperationMetadata =")
+        assertThat(generated).contains("security = listOf(emptyMap()),")
+        assertThat(generated).contains("}.attributes.put(OperationMetadataKey, prohibitedPetsMeta)")
+    }
+
+    @Test
+    fun `attaches OperationMetadata to QUERY route and inside authenticate block`() {
+        val queryApi = SourceApi(readTextResource("/examples/queryOperation/api.yaml"))
+        val queryGen = KtorControllerInterfaceGenerator(Packages(basePackage), queryApi)
+        val queryCode = queryGen.generate().toSingleFile(queryGen.generateLibrary())
+
+        assertThat(queryCode).contains("method = HttpMethod(\"QUERY\"),")
+        assertThat(queryCode).contains(
+            """
+            |            route("/search", HttpMethod("QUERY")) {
+            |                handle {
+            |                    val searchRequest = call.receive<SearchRequest>()
+            |                    controller.search(searchRequest, TypedApplicationCall(call))
+            |                }
+            |            }.attributes.put(OperationMetadataKey, searchMeta)
+            """.trimMargin(),
+        )
+
+        val authApi = SourceApi(readTextResource("/examples/authentication/api.yaml"))
+        val authGen =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                authApi,
+                setOf(ControllerCodeGenOptionType.AUTHENTICATION),
+            )
+        val authCode = authGen.generate().toSingleFile(authGen.generateLibrary())
+
+        assertThat(authCode).contains(
+            """
+            |            authenticate("BasicAuth", "BearerAuth", optional = false) {
+            |                `get`("/required") {
+            |                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+            |                    controller.testPath(testString, call)
+            |                }.attributes.put(OperationMetadataKey, testPathMeta)
+            |            }
+            """.trimMargin(),
+        )
     }
 }

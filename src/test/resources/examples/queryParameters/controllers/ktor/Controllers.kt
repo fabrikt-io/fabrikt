@@ -3,6 +3,7 @@ package examples.queryParameters.controllers
 import examples.queryParameters.models.EnumQueryParam
 import examples.queryParameters.models.QueryParamsResult
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -14,12 +15,15 @@ import io.ktor.server.plugins.dataconversion.conversionService
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface QueryParamsController {
     /**
@@ -41,6 +45,15 @@ public interface QueryParamsController {
     )
 
     public companion object {
+        private val getMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/query-params",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the QueryParams resource
          *
@@ -56,7 +69,7 @@ public interface QueryParamsController {
                     )
                 val filter = call.request.queryParameters.getTyped<kotlin.String>("${'$'}filter")
                 controller.get(name, order, filter, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getMeta)
         }
 
         /**
@@ -135,3 +148,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")

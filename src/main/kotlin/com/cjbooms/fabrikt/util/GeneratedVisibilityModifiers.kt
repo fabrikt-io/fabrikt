@@ -17,6 +17,13 @@ object GeneratedVisibilityModifiers {
             toBuilder().apply { modifiers.makeInternal() }.build()
         }
 
+    fun PropertySpec.withVisibility(): PropertySpec =
+        if (MutableSettings.visibility == GeneratedVisibility.PUBLIC || KModifier.PRIVATE in modifiers) {
+            this
+        } else {
+            toBuilder().apply { modifiers.makeInternal() }.build()
+        }
+
     fun FileSpec.withVisibility(): FileSpec {
         if (MutableSettings.visibility == GeneratedVisibility.PUBLIC) return this
         return toBuilder()

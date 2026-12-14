@@ -7,6 +7,7 @@ package examples.fileComment.controllers
 
 import examples.fileComment.models.Pet
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.server.application.call
 import io.ktor.server.plugins.BadRequestException
@@ -33,6 +34,14 @@ public interface PetsController {
   public suspend fun listPets(call: TypedApplicationCall<List<Pet>>)
 
   public companion object {
+    private val listPetsMeta: OperationMetadata = OperationMetadata(
+          operationId = "listPets",
+          path = "/pets",
+          method = HttpMethod.Get,
+          security = emptyList(),
+          extensions = emptyMap(),
+        )
+
     /**
      * Mounts all routes for the Pets resource
      *
@@ -41,7 +50,7 @@ public interface PetsController {
     public fun Route.petsRoutes(controller: PetsController) {
       `get`("/pets") {
         controller.listPets(TypedApplicationCall(call))
-      }
+      }.attributes.put(OperationMetadataKey, listPetsMeta)
     }
 
     /**

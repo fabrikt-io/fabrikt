@@ -3,6 +3,7 @@ package examples.requestBodyAsArray.controllers
 import examples.requestBodyAsArray.models.Book
 import examples.requestBodyAsArray.models.BooksResponse
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -14,6 +15,7 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
@@ -21,6 +23,7 @@ import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
 import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface BooksBatchController {
     /**
@@ -39,6 +42,15 @@ public interface BooksBatchController {
     )
 
     public companion object {
+        private val addBooksBatchMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "addBooksBatch",
+                path = "/books/batch",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the BooksBatch resource
          *
@@ -48,7 +60,7 @@ public interface BooksBatchController {
             post("/books/batch") {
                 val requestBody = call.receive<List<Book>>()
                 controller.addBooksBatch(requestBody, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, addBooksBatchMeta)
         }
 
         /**
@@ -127,3 +139,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")

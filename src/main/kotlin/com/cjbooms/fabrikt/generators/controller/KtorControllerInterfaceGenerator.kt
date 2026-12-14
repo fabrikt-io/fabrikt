@@ -28,16 +28,20 @@ import com.cjbooms.fabrikt.util.SchemaParserExtensions.groupedPaths
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSingleResource
 import com.cjbooms.fabrikt.util.requestOperations
 import com.cjbooms.fabrikt.util.toUpperCase
+import com.squareup.kotlinpoet.ANY
 import com.squareup.kotlinpoet.AnnotationSpec
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
+import com.squareup.kotlinpoet.LIST
+import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
@@ -45,6 +49,8 @@ import com.squareup.kotlinpoet.asTypeName
 import kotlin.reflect.KClass
 
 private const val TYPED_APPLICATION_CALL_CLASS_NAME = "TypedApplicationCall"
+private const val OPERATION_METADATA_CLASS_NAME = "OperationMetadata"
+private const val OPERATION_METADATA_KEY_NAME = "OperationMetadataKey"
 
 /**
  * Generates controller interface and routing functions for Ktor.
@@ -78,13 +84,19 @@ class KtorControllerInterfaceGenerator(
                             ClassName(packages.controllers, ControllerGeneratorUtils.controllerName(resourceName)),
                         ).addKdoc("Mounts all routes for the $resourceName resource\n\n")
 
+                val metadataProperties = mutableListOf<PropertySpec>()
+
                 paths.forEach { path ->
                     api
                         .requestOperations(path.value)
                         .filter { (verb, _) -> verb.toUpperCase() != "HEAD" }
                         .forEach { (verb, operation) ->
+                            val methodName = getMethodName(operation, verb, path)
+                            val metadataPropName = "${methodName}Meta"
+                            metadataProperties += buildOperationMetadataProperty(metadataPropName, operation, verb, path)
+
                             // add route handler
-                            val routeCode = buildRouteCode(operation, verb, path)
+                            val routeCode = buildRouteCode(operation, verb, path, metadataPropName)
                             if (operation.hasDistinctRequestRepresentations) {
                                 operation.requestBody.contentMediaTypes.keys.forEach { mediaType ->
                                     routeFunBuilder
@@ -118,6 +130,7 @@ class KtorControllerInterfaceGenerator(
                 controllerBuilder.addType(
                     TypeSpec
                         .companionObjectBuilder()
+                        .addProperties(metadataProperties)
                         .addFunction(routeFunBuilder.build())
                         .addFunction(getTypedFun)
                         .addFunction(getTypedOrFailFun)
@@ -198,6 +211,7 @@ class KtorControllerInterfaceGenerator(
         operation: OpenApiOperation,
         verb: String,
         path: Map.Entry<String, OpenApiPath>,
+        metadataPropName: String,
     ): CodeBlock {
         val builder = CodeBlock.builder()
 
@@ -363,11 +377,25 @@ class KtorControllerInterfaceGenerator(
             )
         }
 
-        builder
-            .unindent()
-            .addStatement("}")
-
-        if (verb == "query") builder.unindent().addStatement("}")
+        if (verb == "query") {
+            builder
+                .unindent()
+                .addStatement("}")
+                .unindent()
+                .addStatement(
+                    "}.attributes.put(%M, %L)",
+                    MemberName(packages.controllers, OPERATION_METADATA_KEY_NAME),
+                    metadataPropName,
+                )
+        } else {
+            builder
+                .unindent()
+                .addStatement(
+                    "}.attributes.put(%M, %L)",
+                    MemberName(packages.controllers, OPERATION_METADATA_KEY_NAME),
+                    metadataPropName,
+                )
+        }
 
         if (addAuth) {
             builder
@@ -420,7 +448,194 @@ class KtorControllerInterfaceGenerator(
     override fun generateLibrary(): Collection<ControllerLibraryType> =
         setOf(
             buildTypedApplicationCall(),
+            buildOperationMetadata(),
         )
+
+    private fun buildOperationMetadata(): ControllerLibraryType {
+        val httpMethodClass = ClassName("io.ktor.http", "HttpMethod")
+        val securityType = LIST.parameterizedBy(MAP.parameterizedBy(STRING, LIST.parameterizedBy(STRING)))
+        val extensionsType = MAP.parameterizedBy(STRING, ANY.copy(nullable = true))
+        val metadataClassName = ClassName(packages.controllers, OPERATION_METADATA_CLASS_NAME)
+
+        val spec =
+            TypeSpec
+                .classBuilder(OPERATION_METADATA_CLASS_NAME)
+                .addModifiers(KModifier.DATA)
+                .primaryConstructor(
+                    FunSpec
+                        .constructorBuilder()
+                        .addParameter("operationId", STRING.copy(nullable = true))
+                        .addParameter("path", STRING)
+                        .addParameter("method", httpMethodClass)
+                        .addParameter("security", securityType)
+                        .addParameter("extensions", extensionsType)
+                        .build(),
+                ).addProperty(
+                    PropertySpec
+                        .builder("operationId", STRING.copy(nullable = true))
+                        .initializer("operationId")
+                        .build(),
+                ).addProperty(
+                    PropertySpec
+                        .builder("path", STRING)
+                        .initializer("path")
+                        .build(),
+                ).addProperty(
+                    PropertySpec
+                        .builder("method", httpMethodClass)
+                        .initializer("method")
+                        .build(),
+                ).addProperty(
+                    PropertySpec
+                        .builder("security", securityType)
+                        .initializer("security")
+                        .build(),
+                ).addProperty(
+                    PropertySpec
+                        .builder("extensions", extensionsType)
+                        .initializer("extensions")
+                        .build(),
+                ).build()
+
+        val attributeKeyClass = ClassName("io.ktor.util", "AttributeKey")
+        val keyProperty =
+            PropertySpec
+                .builder(OPERATION_METADATA_KEY_NAME, attributeKeyClass.parameterizedBy(metadataClassName))
+                .initializer("\n%T(%S)", attributeKeyClass, OPERATION_METADATA_CLASS_NAME)
+                .build()
+
+        return ControllerLibraryType(spec, packages.base, listOf(keyProperty))
+    }
+
+    private fun buildOperationMetadataProperty(
+        name: String,
+        operation: OpenApiOperation,
+        verb: String,
+        path: Map.Entry<String, OpenApiPath>,
+    ): PropertySpec {
+        val metadataClassName = ClassName(packages.controllers, OPERATION_METADATA_CLASS_NAME)
+        val operationIdCode =
+            operation.operationId?.let { CodeBlock.of("%S", it) } ?: CodeBlock.of("null")
+
+        val initializer =
+            CodeBlock
+                .builder()
+                .add("%T(\n", metadataClassName)
+                .indent()
+                .add("operationId = %L,\n", operationIdCode)
+                .add("path = %S,\n", path.key)
+                .add("method = %L,\n", httpMethodCode(verb))
+                .add("security = %L,\n", securityCode(operation))
+                .add("extensions = %L,\n", extensionsCode(operation.extensions))
+                .unindent()
+                .add(")")
+                .build()
+
+        return PropertySpec
+            .builder(name, metadataClassName)
+            .addModifiers(KModifier.PRIVATE)
+            .initializer(initializer)
+            .build()
+    }
+
+    private fun httpMethodCode(verb: String): CodeBlock {
+        val httpMethodClass = ClassName("io.ktor.http", "HttpMethod")
+        return when (verb.lowercase()) {
+            "get" -> CodeBlock.of("%T.Get", httpMethodClass)
+            "post" -> CodeBlock.of("%T.Post", httpMethodClass)
+            "put" -> CodeBlock.of("%T.Put", httpMethodClass)
+            "patch" -> CodeBlock.of("%T.Patch", httpMethodClass)
+            "delete" -> CodeBlock.of("%T.Delete", httpMethodClass)
+            "head" -> CodeBlock.of("%T.Head", httpMethodClass)
+            "options" -> CodeBlock.of("%T.Options", httpMethodClass)
+            else -> CodeBlock.of("%T(%S)", httpMethodClass, verb.toUpperCase())
+        }
+    }
+
+    private fun securityCode(operation: OpenApiOperation): CodeBlock {
+        val effective =
+            if (operation.hasSecurityRequirements()) {
+                operation.securityRequirements
+            } else {
+                api.openApi3.securityRequirements
+            }
+        if (effective.isEmpty()) return CodeBlock.of("emptyList()")
+
+        val builder = CodeBlock.builder().add("listOf(")
+        effective.forEachIndexed { index, requirement ->
+            if (index > 0) builder.add(", ")
+            val entries = requirement.requirements
+            if (entries.isEmpty()) {
+                builder.add("emptyMap()")
+            } else {
+                builder.add("mapOf(")
+                entries.entries.forEachIndexed { entryIndex, (scheme, scopes) ->
+                    if (entryIndex > 0) builder.add(", ")
+                    builder.add("%S to ", scheme)
+                    if (scopes.isEmpty()) {
+                        builder.add("emptyList()")
+                    } else {
+                        builder.add("listOf(")
+                        scopes.forEachIndexed { scopeIndex, scope ->
+                            if (scopeIndex > 0) builder.add(", ")
+                            builder.add("%S", scope)
+                        }
+                        builder.add(")")
+                    }
+                }
+                builder.add(")")
+            }
+        }
+        builder.add(")")
+        return builder.build()
+    }
+
+    private fun extensionsCode(extensions: Map<String, Any?>): CodeBlock {
+        if (extensions.isEmpty()) return CodeBlock.of("emptyMap()")
+        val builder = CodeBlock.builder().add("mapOf(")
+        extensions.entries.forEachIndexed { index, (key, value) ->
+            if (index > 0) builder.add(", ")
+            builder.add("%S to %L", key, extensionValueCode(value))
+        }
+        builder.add(")")
+        return builder.build()
+    }
+
+    private fun extensionValueCode(value: Any?): CodeBlock =
+        when (value) {
+            null -> CodeBlock.of("null")
+            is String -> CodeBlock.of("%S", value)
+            is Boolean, is Int, is Double, is Short, is Byte -> CodeBlock.of("%L", value)
+            is Long -> CodeBlock.of("%LL", value)
+            is Float -> CodeBlock.of("%LF", value)
+            is List<*> -> {
+                if (value.isEmpty()) {
+                    CodeBlock.of("emptyList<Any?>()")
+                } else {
+                    val builder = CodeBlock.builder().add("listOf(")
+                    value.forEachIndexed { index, item ->
+                        if (index > 0) builder.add(", ")
+                        builder.add("%L", extensionValueCode(item))
+                    }
+                    builder.add(")")
+                    builder.build()
+                }
+            }
+            is Map<*, *> -> {
+                if (value.isEmpty()) {
+                    CodeBlock.of("emptyMap<String, Any?>()")
+                } else {
+                    val builder = CodeBlock.builder().add("mapOf(")
+                    value.entries.forEachIndexed { index, (k, v) ->
+                        if (index > 0) builder.add(", ")
+                        builder.add("%S to %L", k.toString(), extensionValueCode(v))
+                    }
+                    builder.add(")")
+                    builder.build()
+                }
+            }
+            else -> CodeBlock.of("%S", value.toString())
+        }
 
     /**
      * Builds a typed ApplicationCall that provides type safe variants of the respond functions.

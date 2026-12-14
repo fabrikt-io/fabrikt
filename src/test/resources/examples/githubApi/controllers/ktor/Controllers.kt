@@ -12,6 +12,7 @@ import examples.githubApi.models.Repository
 import examples.githubApi.models.RepositoryQueryResult
 import examples.githubApi.models.StatusQueryParam
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -27,6 +28,7 @@ import io.ktor.server.routing.delete
 import io.ktor.server.routing.`get`
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
@@ -36,6 +38,7 @@ import kotlin.Int
 import kotlin.String
 import kotlin.Suppress
 import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface InternalEventsController {
     /**
@@ -53,6 +56,15 @@ public interface InternalEventsController {
     )
 
     public companion object {
+        private val postMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/internal/events",
+                method = HttpMethod.Post,
+                security = listOf(mapOf("oauth2" to listOf("uid", "fabric-event-scheduler.read"))),
+                extensions = mapOf("x-async-support" to false),
+            )
+
         /**
          * Mounts all routes for the InternalEvents resource
          *
@@ -62,7 +74,7 @@ public interface InternalEventsController {
             post("/internal/events") {
                 val bulkEntityDetails = call.receive<BulkEntityDetails>()
                 controller.post(bulkEntityDetails, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, postMeta)
         }
 
         /**
@@ -200,6 +212,42 @@ public interface ContributorsController {
     )
 
     public companion object {
+        private val searchContributorsMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "searchContributors",
+                path = "/contributors",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = mapOf("x-spring-api-version" to "2"),
+            )
+
+        private val createContributorMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "createContributor",
+                path = "/contributors",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = mapOf("x-spring-api-version" to ""),
+            )
+
+        private val getContributorMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "getContributor",
+                path = "/contributors/{id}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = mapOf("x-spring-api-version" to "1.1+"),
+            )
+
+        private val putByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/contributors/{id}",
+                method = HttpMethod.Put,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Contributors resource
          *
@@ -215,13 +263,13 @@ public interface ContributorsController {
                 val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
                 val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
                 controller.searchContributors(xFlowId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, searchContributorsMeta)
             post("/contributors") {
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val contributor = call.receive<Contributor>()
                 controller.createContributor(xFlowId, idempotencyKey, contributor, call)
-            }
+            }.attributes.put(OperationMetadataKey, createContributorMeta)
             `get`("/contributors/{id}") {
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
@@ -232,7 +280,7 @@ public interface ContributorsController {
                         call.application.conversionService,
                     )
                 controller.getContributor(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getContributorMeta)
             put("/contributors/{id}") {
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val ifMatch = call.request.headers.getOrFail("If-Match")
@@ -240,7 +288,7 @@ public interface ContributorsController {
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val contributor = call.receive<Contributor>()
                 controller.putById(ifMatch, xFlowId, idempotencyKey, id, contributor, call)
-            }
+            }.attributes.put(OperationMetadataKey, putByIdMeta)
         }
 
         /**
@@ -378,6 +426,42 @@ public interface OrganisationsController {
     )
 
     public companion object {
+        private val getMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val postMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val getByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations/{id}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val putByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations/{id}",
+                method = HttpMethod.Put,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Organisations resource
          *
@@ -393,13 +477,13 @@ public interface OrganisationsController {
                 val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
                 val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
                 controller.get(xFlowId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getMeta)
             post("/organisations") {
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val organisation = call.receive<Organisation>()
                 controller.post(xFlowId, idempotencyKey, organisation, call)
-            }
+            }.attributes.put(OperationMetadataKey, postMeta)
             `get`("/organisations/{id}") {
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
@@ -410,7 +494,7 @@ public interface OrganisationsController {
                         call.application.conversionService,
                     )
                 controller.getById(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getByIdMeta)
             put("/organisations/{id}") {
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val ifMatch = call.request.headers.getOrFail("If-Match")
@@ -418,7 +502,7 @@ public interface OrganisationsController {
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val organisation = call.receive<Organisation>()
                 controller.putById(ifMatch, xFlowId, idempotencyKey, id, organisation, call)
-            }
+            }.attributes.put(OperationMetadataKey, putByIdMeta)
         }
 
         /**
@@ -558,6 +642,42 @@ public interface OrganisationsContributorsController {
     )
 
     public companion object {
+        private val getMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations/{parent-id}/contributors",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val getByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations/{parent-id}/contributors/{id}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val putByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations/{parent-id}/contributors/{id}",
+                method = HttpMethod.Put,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val deleteByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/organisations/{parent-id}/contributors/{id}",
+                method = HttpMethod.Delete,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the OrganisationsContributors resource
          *
@@ -574,14 +694,14 @@ public interface OrganisationsContributorsController {
                 val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
                 val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
                 controller.get(xFlowId, parentId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getMeta)
             `get`("/organisations/{parent-id}/contributors/{id}") {
                 val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val ifNoneMatch = call.request.headers["If-None-Match"]
                 controller.getById(xFlowId, ifNoneMatch, parentId, id, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getByIdMeta)
             put("/organisations/{parent-id}/contributors/{id}") {
                 val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
@@ -589,13 +709,13 @@ public interface OrganisationsContributorsController {
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 controller.putById(ifMatch, xFlowId, idempotencyKey, parentId, id, call)
-            }
+            }.attributes.put(OperationMetadataKey, putByIdMeta)
             delete("/organisations/{parent-id}/contributors/{id}") {
                 val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 controller.deleteById(xFlowId, parentId, id, call)
-            }
+            }.attributes.put(OperationMetadataKey, deleteByIdMeta)
         }
 
         /**
@@ -737,6 +857,42 @@ public interface RepositoriesController {
     )
 
     public companion object {
+        private val getMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val postMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val getByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories/{id}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val putByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories/{id}",
+                method = HttpMethod.Put,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Repositories resource
          *
@@ -754,13 +910,13 @@ public interface RepositoriesController {
                 val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
                 val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
                 controller.get(xFlowId, limit, slug, name, includeInactive, cursor, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getMeta)
             post("/repositories") {
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val repository = call.receive<Repository>()
                 controller.post(xFlowId, idempotencyKey, repository, call)
-            }
+            }.attributes.put(OperationMetadataKey, postMeta)
             `get`("/repositories/{id}") {
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
@@ -771,7 +927,7 @@ public interface RepositoriesController {
                         call.application.conversionService,
                     )
                 controller.getById(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getByIdMeta)
             put("/repositories/{id}") {
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val ifMatch = call.request.headers.getOrFail("If-Match")
@@ -779,7 +935,7 @@ public interface RepositoriesController {
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val repository = call.receive<Repository>()
                 controller.putById(ifMatch, xFlowId, idempotencyKey, id, repository, call)
-            }
+            }.attributes.put(OperationMetadataKey, putByIdMeta)
         }
 
         /**
@@ -923,6 +1079,42 @@ public interface RepositoriesPullRequestsController {
     )
 
     public companion object {
+        private val getMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories/{parent-id}/pull-requests",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val postMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories/{parent-id}/pull-requests",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val getByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories/{parent-id}/pull-requests/{id}",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val putByIdMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = null,
+                path = "/repositories/{parent-id}/pull-requests/{id}",
+                method = HttpMethod.Put,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the RepositoriesPullRequests resource
          *
@@ -939,21 +1131,21 @@ public interface RepositoriesPullRequestsController {
                 val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
                 val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
                 controller.get(xFlowId, parentId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getMeta)
             post("/repositories/{parent-id}/pull-requests") {
                 val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val pullRequest = call.receive<PullRequest>()
                 controller.post(xFlowId, idempotencyKey, parentId, pullRequest, call)
-            }
+            }.attributes.put(OperationMetadataKey, postMeta)
             `get`("/repositories/{parent-id}/pull-requests/{id}") {
                 val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
                 val xFlowId = call.request.headers["X-Flow-Id"]
                 val ifNoneMatch = call.request.headers["If-None-Match"]
                 controller.getById(xFlowId, ifNoneMatch, parentId, id, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getByIdMeta)
             put("/repositories/{parent-id}/pull-requests/{id}") {
                 val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
                 val id = call.parameters.getTypedOrFail<kotlin.String>("id")
@@ -962,7 +1154,7 @@ public interface RepositoriesPullRequestsController {
                 val idempotencyKey = call.request.headers["Idempotency-Key"]
                 val pullRequest = call.receive<PullRequest>()
                 controller.putById(ifMatch, xFlowId, idempotencyKey, parentId, id, pullRequest, call)
-            }
+            }.attributes.put(OperationMetadataKey, putByIdMeta)
         }
 
         /**
@@ -1041,3 +1233,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")

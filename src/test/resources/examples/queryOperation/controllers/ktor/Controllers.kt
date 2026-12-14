@@ -16,12 +16,15 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
 import io.ktor.server.routing.route
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface SearchController {
     /**
@@ -45,6 +48,24 @@ public interface SearchController {
     )
 
     public companion object {
+        private val getSearchMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "getSearch",
+                path = "/search",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
+        private val searchMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "search",
+                path = "/search",
+                method = HttpMethod("QUERY"),
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Search resource
          *
@@ -54,13 +75,13 @@ public interface SearchController {
         public fun Route.searchRoutes(controller: SearchController) {
             `get`("/search") {
                 controller.getSearch(TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, getSearchMeta)
             route("/search", HttpMethod("QUERY")) {
                 handle {
                     val searchRequest = call.receive<SearchRequest>()
                     controller.search(searchRequest, TypedApplicationCall(call))
                 }
-            }
+            }.attributes.put(OperationMetadataKey, searchMeta)
         }
 
         /**
@@ -139,3 +160,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")

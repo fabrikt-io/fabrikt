@@ -5,6 +5,7 @@ import examples.directionalEndpoints.models.PetResponse
 import examples.directionalEndpoints.models.PetStatusRequest
 import examples.directionalEndpoints.models.StateRequest
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.server.application.call
 import io.ktor.server.plugins.BadRequestException
@@ -38,6 +39,15 @@ public interface PetsController {
     )
 
     public companion object {
+        private val createPetMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "createPet",
+                path = "/pets",
+                method = HttpMethod.Post,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Pets resource
          *
@@ -57,7 +67,7 @@ public interface PetsController {
                     )
                 val pet = call.receive<PetRequest>()
                 controller.createPet(status, state, pet, TypedApplicationCall(call))
-            }
+            }.attributes.put(OperationMetadataKey, createPetMeta)
         }
 
         /**

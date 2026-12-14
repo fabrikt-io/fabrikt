@@ -1,6 +1,7 @@
 package examples.authentication.controllers
 
 import io.ktor.http.Headers
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -12,12 +13,15 @@ import io.ktor.server.plugins.ParameterConversionException
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
+import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.collections.List
+import kotlin.collections.Map
 
 public interface RequiredController {
     /**
@@ -33,6 +37,15 @@ public interface RequiredController {
     )
 
     public companion object {
+        private val testPathMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "testPath",
+                path = "/required",
+                method = HttpMethod.Get,
+                security = listOf(mapOf("BasicAuth" to emptyList()), mapOf("BearerAuth" to emptyList())),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Required resource
          *
@@ -43,7 +56,7 @@ public interface RequiredController {
                 `get`("/required") {
                     val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
                     controller.testPath(testString, call)
-                }
+                }.attributes.put(OperationMetadataKey, testPathMeta)
             }
         }
 
@@ -114,6 +127,15 @@ public interface ProhibitedController {
     )
 
     public companion object {
+        private val testPathMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "testPath",
+                path = "/prohibited",
+                method = HttpMethod.Get,
+                security = listOf(emptyMap()),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Prohibited resource
          *
@@ -123,7 +145,7 @@ public interface ProhibitedController {
             `get`("/prohibited") {
                 val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
                 controller.testPath(testString, call)
-            }
+            }.attributes.put(OperationMetadataKey, testPathMeta)
         }
 
         /**
@@ -193,6 +215,15 @@ public interface OptionalController {
     )
 
     public companion object {
+        private val testPathMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "testPath",
+                path = "/optional",
+                method = HttpMethod.Get,
+                security = listOf(mapOf("BasicAuth" to emptyList()), emptyMap()),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Optional resource
          *
@@ -203,7 +234,7 @@ public interface OptionalController {
                 `get`("/optional") {
                     val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
                     controller.testPath(testString, call)
-                }
+                }.attributes.put(OperationMetadataKey, testPathMeta)
             }
         }
 
@@ -274,6 +305,15 @@ public interface NoneController {
     )
 
     public companion object {
+        private val testPathMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "testPath",
+                path = "/none",
+                method = HttpMethod.Get,
+                security = emptyList(),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the None resource
          *
@@ -283,7 +323,7 @@ public interface NoneController {
             `get`("/none") {
                 val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
                 controller.testPath(testString, call)
-            }
+            }.attributes.put(OperationMetadataKey, testPathMeta)
         }
 
         /**
@@ -353,6 +393,15 @@ public interface DefaultController {
     )
 
     public companion object {
+        private val testPathMeta: OperationMetadata =
+            OperationMetadata(
+                operationId = "testPath",
+                path = "/default",
+                method = HttpMethod.Get,
+                security = listOf(mapOf("basicAuth" to emptyList())),
+                extensions = emptyMap(),
+            )
+
         /**
          * Mounts all routes for the Default resource
          *
@@ -363,7 +412,7 @@ public interface DefaultController {
                 `get`("/default") {
                     val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
                     controller.testPath(testString, call)
-                }
+                }.attributes.put(OperationMetadataKey, testPathMeta)
             }
         }
 
@@ -443,3 +492,14 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
+
+public data class OperationMetadata(
+    public val operationId: String?,
+    public val path: String,
+    public val method: HttpMethod,
+    public val security: List<Map<String, List<String>>>,
+    public val extensions: Map<String, Any?>,
+)
+
+public val OperationMetadataKey: AttributeKey<OperationMetadata> =
+    AttributeKey("OperationMetadata")
