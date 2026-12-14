@@ -20,6 +20,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -61,16 +62,21 @@ public interface CookiesController {
          *
          * - GET /cookies/{id}
          */
-        public fun Route.cookiesRoutes(controller: CookiesController) {
-            `get`("/cookies/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val sessionId = call.request.cookies["sessionId"] ?: throw MissingRequestParameterException("sessionId")
-                val displayMode = call.request.cookies["displayMode"] ?: throw MissingRequestParameterException("displayMode")
-                val features = call.request.cookies["features"] ?: throw MissingRequestParameterException("features")
-                val locale = call.request.cookies["locale"]
-                val scopes = call.request.cookies["scopes"]
-                controller.getCookiePreferences(sessionId, displayMode, features, locale, scopes, id, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getCookiePreferencesMeta)
+        public fun Route.cookiesRoutes(
+            controller: CookiesController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getCookiePreferencesMeta) {
+                `get`("/cookies/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val sessionId = call.request.cookies["sessionId"] ?: throw MissingRequestParameterException("sessionId")
+                    val displayMode = call.request.cookies["displayMode"] ?: throw MissingRequestParameterException("displayMode")
+                    val features = call.request.cookies["features"] ?: throw MissingRequestParameterException("features")
+                    val locale = call.request.cookies["locale"]
+                    val scopes = call.request.cookies["scopes"]
+                    controller.getCookiePreferences(sessionId, displayMode, features, locale, scopes, id, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getCookiePreferencesMeta)
+            }
         }
 
         /**

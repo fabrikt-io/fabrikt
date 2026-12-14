@@ -399,20 +399,25 @@ class KtorControllerInterfaceGeneratorTest {
     }
 
     @Test
-    fun `attaches OperationMetadata to QUERY route and inside authenticate block`() {
+    fun `wraps routes with wrapRoute for QUERY, authenticate, and contentType blocks`() {
         val queryApi = SourceApi(readTextResource("/examples/queryOperation/api.yaml"))
         val queryGen = KtorControllerInterfaceGenerator(Packages(basePackage), queryApi)
         val queryCode = queryGen.generate().toSingleFile(queryGen.generateLibrary())
 
+        assertThat(queryCode).contains(
+            "wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },",
+        )
         assertThat(queryCode).contains("method = HttpMethod(\"QUERY\"),")
         assertThat(queryCode).contains(
             """
-            |            route("/search", HttpMethod("QUERY")) {
-            |                handle {
-            |                    val searchRequest = call.receive<SearchRequest>()
-            |                    controller.search(searchRequest, TypedApplicationCall(call))
-            |                }
-            |            }.attributes.put(OperationMetadataKey, searchMeta)
+            |            wrapRoute(searchMeta) {
+            |                route("/search", HttpMethod("QUERY")) {
+            |                    handle {
+            |                        val searchRequest = call.receive<SearchRequest>()
+            |                        controller.search(searchRequest, TypedApplicationCall(call))
+            |                    }
+            |                }.attributes.put(OperationMetadataKey, searchMeta)
+            |            }
             """.trimMargin(),
         )
 
@@ -427,11 +432,31 @@ class KtorControllerInterfaceGeneratorTest {
 
         assertThat(authCode).contains(
             """
-            |            authenticate("BasicAuth", "BearerAuth", optional = false) {
-            |                `get`("/required") {
-            |                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-            |                    controller.testPath(testString, call)
-            |                }.attributes.put(OperationMetadataKey, testPathMeta)
+            |            wrapRoute(testPathMeta) {
+            |                authenticate("BasicAuth", "BearerAuth", optional = false) {
+            |                    `get`("/required") {
+            |                        val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+            |                        controller.testPath(testString, call)
+            |                    }.attributes.put(OperationMetadataKey, testPathMeta)
+            |                }
+            |            }
+            """.trimMargin(),
+        )
+
+        val mediaApi = SourceApi(readTextResource("/examples/multipleRequestMediaTypes/api.yaml"))
+        val mediaGen = KtorControllerInterfaceGenerator(Packages(basePackage), mediaApi)
+        val mediaCode = mediaGen.generate().toSingleFile(mediaGen.generateLibrary())
+
+        assertThat(mediaCode).contains(
+            """
+            |            wrapRoute(createDetailsMeta) {
+            |                contentType(ContentType.parse("application/json")) {
+            |                    post("/distinct") {
+            |                        val session = call.request.cookies["session"]
+            |                        val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+            |                        controller.createDetails(session, requestsDetailsRequest, call)
+            |                    }.attributes.put(OperationMetadataKey, createDetailsMeta)
+            |                }
             |            }
             """.trimMargin(),
         )

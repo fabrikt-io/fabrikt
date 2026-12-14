@@ -22,6 +22,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -59,17 +60,22 @@ public interface QueryParamsController {
          *
          * - GET /query-params GET with required query parameter
          */
-        public fun Route.queryParamsRoutes(controller: QueryParamsController) {
-            `get`("/query-params") {
-                val name = call.request.queryParameters.getTypedOrFail<kotlin.String>("name")
-                val order =
-                    call.request.queryParameters.getTyped<examples.queryParameters.models.EnumQueryParam>(
-                        "order",
-                        call.application.conversionService,
-                    )
-                val filter = call.request.queryParameters.getTyped<kotlin.String>("${'$'}filter")
-                controller.get(name, order, filter, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getMeta)
+        public fun Route.queryParamsRoutes(
+            controller: QueryParamsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/query-params") {
+                    val name = call.request.queryParameters.getTypedOrFail<kotlin.String>("name")
+                    val order =
+                        call.request.queryParameters.getTyped<examples.queryParameters.models.EnumQueryParam>(
+                            "order",
+                            call.application.conversionService,
+                        )
+                    val filter = call.request.queryParameters.getTyped<kotlin.String>("${'$'}filter")
+                    controller.get(name, order, filter, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
         }
 
         /**

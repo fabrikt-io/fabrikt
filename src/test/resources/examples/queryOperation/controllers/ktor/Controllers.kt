@@ -23,6 +23,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -72,16 +73,23 @@ public interface SearchController {
          * - GET /search
          * - QUERY /search
          */
-        public fun Route.searchRoutes(controller: SearchController) {
-            `get`("/search") {
-                controller.getSearch(TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getSearchMeta)
-            route("/search", HttpMethod("QUERY")) {
-                handle {
-                    val searchRequest = call.receive<SearchRequest>()
-                    controller.search(searchRequest, TypedApplicationCall(call))
-                }
-            }.attributes.put(OperationMetadataKey, searchMeta)
+        public fun Route.searchRoutes(
+            controller: SearchController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getSearchMeta) {
+                `get`("/search") {
+                    controller.getSearch(TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getSearchMeta)
+            }
+            wrapRoute(searchMeta) {
+                route("/search", HttpMethod("QUERY")) {
+                    handle {
+                        val searchRequest = call.receive<SearchRequest>()
+                        controller.search(searchRequest, TypedApplicationCall(call))
+                    }
+                }.attributes.put(OperationMetadataKey, searchMeta)
+            }
         }
 
         /**

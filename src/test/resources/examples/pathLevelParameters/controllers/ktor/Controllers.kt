@@ -19,6 +19,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -54,13 +55,18 @@ public interface ExampleController {
          *
          * - GET /example
          */
-        public fun Route.exampleRoutes(controller: ExampleController) {
-            `get`("/example") {
-                val xJsonEncodedHeader = call.request.headers["X-Json-Encoded-Header"]
-                val a = call.request.queryParameters.getTypedOrFail<kotlin.String>("a")
-                val b = call.request.queryParameters.getTypedOrFail<kotlin.String>("b")
-                controller.get(xJsonEncodedHeader, a, b, call)
-            }.attributes.put(OperationMetadataKey, getMeta)
+        public fun Route.exampleRoutes(
+            controller: ExampleController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/example") {
+                    val xJsonEncodedHeader = call.request.headers["X-Json-Encoded-Header"]
+                    val a = call.request.queryParameters.getTypedOrFail<kotlin.String>("a")
+                    val b = call.request.queryParameters.getTypedOrFail<kotlin.String>("b")
+                    controller.get(xJsonEncodedHeader, a, b, call)
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
         }
 
         /**

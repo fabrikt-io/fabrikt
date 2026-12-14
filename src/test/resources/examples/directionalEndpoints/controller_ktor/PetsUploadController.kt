@@ -15,6 +15,7 @@ import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
+import kotlin.Unit
 
 public interface PetsUploadController {
     /**
@@ -42,10 +43,15 @@ public interface PetsUploadController {
          *
          * - POST /pets/upload
          */
-        public fun Route.petsUploadRoutes(controller: PetsUploadController) {
-            post("/pets/upload") {
-                controller.uploadPet(TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, uploadPetMeta)
+        public fun Route.petsUploadRoutes(
+            controller: PetsUploadController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(uploadPetMeta) {
+                post("/pets/upload") {
+                    controller.uploadPet(TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, uploadPetMeta)
+            }
         }
 
         /**

@@ -28,6 +28,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -59,11 +60,16 @@ public interface AliasController {
          *
          * - POST /alias
          */
-        public fun Route.aliasRoutes(controller: AliasController) {
-            post("/alias") {
-                val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
-                controller.post(requestsDetailsRequest, call)
-            }.attributes.put(OperationMetadataKey, postMeta)
+        public fun Route.aliasRoutes(
+            controller: AliasController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(postMeta) {
+                post("/alias") {
+                    val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+                    controller.post(requestsDetailsRequest, call)
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
         }
 
         /**
@@ -173,20 +179,27 @@ public interface DistinctController {
          * - POST /distinct
          * - POST /distinct
          */
-        public fun Route.distinctRoutes(controller: DistinctController) {
-            contentType(ContentType.parse("application/json")) {
-                post("/distinct") {
-                    val session = call.request.cookies["session"]
-                    val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
-                    controller.createDetails(session, requestsDetailsRequest, call)
-                }.attributes.put(OperationMetadataKey, createDetailsMeta)
+        public fun Route.distinctRoutes(
+            controller: DistinctController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(createDetailsMeta) {
+                contentType(ContentType.parse("application/json")) {
+                    post("/distinct") {
+                        val session = call.request.cookies["session"]
+                        val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+                        controller.createDetails(session, requestsDetailsRequest, call)
+                    }.attributes.put(OperationMetadataKey, createDetailsMeta)
+                }
             }
-            contentType(ContentType.parse("text/json")) {
-                post("/distinct") {
-                    val session = call.request.cookies["session"]
-                    val countRequest = call.receive<CountRequest>()
-                    controller.createDetailsTextJson(session, countRequest, call)
-                }.attributes.put(OperationMetadataKey, createDetailsTextJsonMeta)
+            wrapRoute(createDetailsTextJsonMeta) {
+                contentType(ContentType.parse("text/json")) {
+                    post("/distinct") {
+                        val session = call.request.cookies["session"]
+                        val countRequest = call.receive<CountRequest>()
+                        controller.createDetailsTextJson(session, countRequest, call)
+                    }.attributes.put(OperationMetadataKey, createDetailsTextJsonMeta)
+                }
             }
         }
 
@@ -271,11 +284,16 @@ public interface InlineController {
          *
          * - POST /inline
          */
-        public fun Route.inlineRoutes(controller: InlineController) {
-            post("/inline") {
-                val body = call.receive<InlineDetailsRequest>()
-                controller.inlineDetails(body, call)
-            }.attributes.put(OperationMetadataKey, inlineDetailsMeta)
+        public fun Route.inlineRoutes(
+            controller: InlineController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(inlineDetailsMeta) {
+                post("/inline") {
+                    val body = call.receive<InlineDetailsRequest>()
+                    controller.inlineDetails(body, call)
+                }.attributes.put(OperationMetadataKey, inlineDetailsMeta)
+            }
         }
 
         /**
@@ -381,18 +399,25 @@ public interface DifferentInlineController {
          * - POST /different-inline
          * - POST /different-inline
          */
-        public fun Route.differentInlineRoutes(controller: DifferentInlineController) {
-            contentType(ContentType.parse("application/json")) {
-                post("/different-inline") {
-                    val requestBody = call.receive<DifferentInlineRequestApplicationJson>()
-                    controller.differentInline(requestBody, call)
-                }.attributes.put(OperationMetadataKey, differentInlineMeta)
+        public fun Route.differentInlineRoutes(
+            controller: DifferentInlineController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(differentInlineMeta) {
+                contentType(ContentType.parse("application/json")) {
+                    post("/different-inline") {
+                        val requestBody = call.receive<DifferentInlineRequestApplicationJson>()
+                        controller.differentInline(requestBody, call)
+                    }.attributes.put(OperationMetadataKey, differentInlineMeta)
+                }
             }
-            contentType(ContentType.parse("text/json")) {
-                post("/different-inline") {
-                    val textJson = call.receive<DifferentInlineRequestTextJson>()
-                    controller.differentInlineTextJson(textJson, call)
-                }.attributes.put(OperationMetadataKey, differentInlineTextJsonMeta)
+            wrapRoute(differentInlineTextJsonMeta) {
+                contentType(ContentType.parse("text/json")) {
+                    post("/different-inline") {
+                        val textJson = call.receive<DifferentInlineRequestTextJson>()
+                        controller.differentInlineTextJson(textJson, call)
+                    }.attributes.put(OperationMetadataKey, differentInlineTextJsonMeta)
+                }
             }
         }
 
@@ -477,11 +502,16 @@ public interface ArraysController {
          *
          * - POST /arrays
          */
-        public fun Route.arraysRoutes(controller: ArraysController) {
-            post("/arrays") {
-                val body = call.receive<List<ArrayDetailsRequestItem>>()
-                controller.arrayDetails(body, call)
-            }.attributes.put(OperationMetadataKey, arrayDetailsMeta)
+        public fun Route.arraysRoutes(
+            controller: ArraysController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(arrayDetailsMeta) {
+                post("/arrays") {
+                    val body = call.receive<List<ArrayDetailsRequestItem>>()
+                    controller.arrayDetails(body, call)
+                }.attributes.put(OperationMetadataKey, arrayDetailsMeta)
+            }
         }
 
         /**
@@ -565,11 +595,16 @@ public interface ComponentController {
          *
          * - POST /component
          */
-        public fun Route.componentRoutes(controller: ComponentController) {
-            post("/component") {
-                val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
-                controller.componentDetails(requestsDetailsRequest, call)
-            }.attributes.put(OperationMetadataKey, componentDetailsMeta)
+        public fun Route.componentRoutes(
+            controller: ComponentController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(componentDetailsMeta) {
+                post("/component") {
+                    val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+                    controller.componentDetails(requestsDetailsRequest, call)
+                }.attributes.put(OperationMetadataKey, componentDetailsMeta)
+            }
         }
 
         /**

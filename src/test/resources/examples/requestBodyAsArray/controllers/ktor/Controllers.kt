@@ -22,6 +22,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -56,11 +57,16 @@ public interface BooksBatchController {
          *
          * - POST /books/batch Add a batch of books to the catalog
          */
-        public fun Route.booksBatchRoutes(controller: BooksBatchController) {
-            post("/books/batch") {
-                val requestBody = call.receive<List<Book>>()
-                controller.addBooksBatch(requestBody, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, addBooksBatchMeta)
+        public fun Route.booksBatchRoutes(
+            controller: BooksBatchController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(addBooksBatchMeta) {
+                post("/books/batch") {
+                    val requestBody = call.receive<List<Book>>()
+                    controller.addBooksBatch(requestBody, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, addBooksBatchMeta)
+            }
         }
 
         /**

@@ -20,6 +20,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -47,10 +48,15 @@ public interface TestController {
          *
          * - GET /test
          */
-        public fun Route.testRoutes(controller: TestController) {
-            `get`("/test") {
-                controller.test(TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, testMeta)
+        public fun Route.testRoutes(
+            controller: TestController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(testMeta) {
+                `get`("/test") {
+                    controller.test(TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, testMeta)
+            }
         }
 
         /**

@@ -21,6 +21,7 @@ import java.io.InputStream
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -52,11 +53,16 @@ public interface BinaryDataController {
          *
          * - POST /binary-data
          */
-        public fun Route.binaryDataRoutes(controller: BinaryDataController) {
-            post("/binary-data") {
-                val applicationOctetStream = call.receive<InputStream>()
-                controller.postBinaryData(applicationOctetStream, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, postBinaryDataMeta)
+        public fun Route.binaryDataRoutes(
+            controller: BinaryDataController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(postBinaryDataMeta) {
+                post("/binary-data") {
+                    val applicationOctetStream = call.receive<InputStream>()
+                    controller.postBinaryData(applicationOctetStream, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, postBinaryDataMeta)
+            }
         }
 
         /**

@@ -36,6 +36,7 @@ import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
 import com.squareup.kotlinpoet.LIST
+import com.squareup.kotlinpoet.LambdaTypeName
 import com.squareup.kotlinpoet.MAP
 import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
@@ -45,6 +46,7 @@ import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
+import com.squareup.kotlinpoet.UNIT
 import com.squareup.kotlinpoet.asTypeName
 import kotlin.reflect.KClass
 
@@ -71,6 +73,24 @@ class KtorControllerInterfaceGenerator(
         get() = groupingStrategyFrom(options)
 
     override fun generate(): KtorControllers {
+        val routeClass = ClassName("io.ktor.server.routing", "Route")
+        val metadataClassName = ClassName(packages.controllers, OPERATION_METADATA_CLASS_NAME)
+        val wrapRouteType =
+            LambdaTypeName.get(
+                receiver = routeClass,
+                parameters =
+                    listOf(
+                        ParameterSpec.unnamed(metadataClassName),
+                        ParameterSpec.unnamed(
+                            LambdaTypeName.get(
+                                receiver = routeClass,
+                                returnType = UNIT,
+                            ),
+                        ),
+                    ),
+                returnType = UNIT,
+            )
+
         val controllerInterfaces =
             api.openApi3.groupedPaths(groupingStrategy).map { (resourceName, paths) ->
                 val controllerBuilder = TypeSpec.interfaceBuilder(ControllerGeneratorUtils.controllerName(resourceName))
@@ -78,10 +98,15 @@ class KtorControllerInterfaceGenerator(
                 val routeFunBuilder =
                     FunSpec
                         .builder("${resourceName.camelCase()}Routes")
-                        .receiver(ClassName("io.ktor.server.routing", "Route"))
+                        .receiver(routeClass)
                         .addParameter(
                             "controller",
                             ClassName(packages.controllers, ControllerGeneratorUtils.controllerName(resourceName)),
+                        ).addParameter(
+                            ParameterSpec
+                                .builder("wrapRoute", wrapRouteType)
+                                .defaultValue("{ _, build -> build() }")
+                                .build(),
                         ).addKdoc("Mounts all routes for the $resourceName resource\n\n")
 
                 val metadataProperties = mutableListOf<PropertySpec>()
@@ -97,6 +122,7 @@ class KtorControllerInterfaceGenerator(
 
                             // add route handler
                             val routeCode = buildRouteCode(operation, verb, path, metadataPropName)
+                            routeFunBuilder.beginControlFlow("wrapRoute(%L)", metadataPropName)
                             if (operation.hasDistinctRequestRepresentations) {
                                 operation.requestBody.contentMediaTypes.keys.forEach { mediaType ->
                                     routeFunBuilder
@@ -111,6 +137,7 @@ class KtorControllerInterfaceGenerator(
                             } else {
                                 routeFunBuilder.addCode(routeCode)
                             }
+                            routeFunBuilder.endControlFlow()
                             val description = (operation.summary ?: operation.description).orEmpty().trimEnd()
                             routeFunBuilder.addKdoc(
                                 "- %L %L%L\n",

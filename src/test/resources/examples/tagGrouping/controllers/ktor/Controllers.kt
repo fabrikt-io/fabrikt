@@ -28,6 +28,7 @@ import kotlin.Any
 import kotlin.Int
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -133,23 +134,34 @@ public interface PetController {
          * - GET /pets/{petId} Get a pet by ID
          * - DELETE /pets/{petId} Delete a pet
          */
-        public fun Route.petRoutes(controller: PetController) {
-            `get`("/pets") {
-                val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
-                controller.listPets(limit, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, listPetsMeta)
-            post("/pets") {
-                val pet = call.receive<Pet>()
-                controller.createPet(pet, call)
-            }.attributes.put(OperationMetadataKey, createPetMeta)
-            `get`("/pets/{petId}") {
-                val petId = call.parameters.getTypedOrFail<java.util.UUID>("petId", call.application.conversionService)
-                controller.getPetById(petId, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getPetByIdMeta)
-            delete("/pets/{petId}") {
-                val petId = call.parameters.getTypedOrFail<java.util.UUID>("petId", call.application.conversionService)
-                controller.deletePet(petId, call)
-            }.attributes.put(OperationMetadataKey, deletePetMeta)
+        public fun Route.petRoutes(
+            controller: PetController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(listPetsMeta) {
+                `get`("/pets") {
+                    val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
+                    controller.listPets(limit, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, listPetsMeta)
+            }
+            wrapRoute(createPetMeta) {
+                post("/pets") {
+                    val pet = call.receive<Pet>()
+                    controller.createPet(pet, call)
+                }.attributes.put(OperationMetadataKey, createPetMeta)
+            }
+            wrapRoute(getPetByIdMeta) {
+                `get`("/pets/{petId}") {
+                    val petId = call.parameters.getTypedOrFail<java.util.UUID>("petId", call.application.conversionService)
+                    controller.getPetById(petId, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getPetByIdMeta)
+            }
+            wrapRoute(deletePetMeta) {
+                delete("/pets/{petId}") {
+                    val petId = call.parameters.getTypedOrFail<java.util.UUID>("petId", call.application.conversionService)
+                    controller.deletePet(petId, call)
+                }.attributes.put(OperationMetadataKey, deletePetMeta)
+            }
         }
 
         /**
@@ -279,18 +291,27 @@ public interface OwnerController {
          * - POST /owners Create an owner
          * - GET /owners/{ownerId}/pets List pets belonging to an owner
          */
-        public fun Route.ownerRoutes(controller: OwnerController) {
-            `get`("/owners") {
-                controller.listOwners(TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, listOwnersMeta)
-            post("/owners") {
-                val owner = call.receive<Owner>()
-                controller.createOwner(owner, call)
-            }.attributes.put(OperationMetadataKey, createOwnerMeta)
-            `get`("/owners/{ownerId}/pets") {
-                val ownerId = call.parameters.getTypedOrFail<java.util.UUID>("ownerId", call.application.conversionService)
-                controller.listPetsByOwner(ownerId, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, listPetsByOwnerMeta)
+        public fun Route.ownerRoutes(
+            controller: OwnerController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(listOwnersMeta) {
+                `get`("/owners") {
+                    controller.listOwners(TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, listOwnersMeta)
+            }
+            wrapRoute(createOwnerMeta) {
+                post("/owners") {
+                    val owner = call.receive<Owner>()
+                    controller.createOwner(owner, call)
+                }.attributes.put(OperationMetadataKey, createOwnerMeta)
+            }
+            wrapRoute(listPetsByOwnerMeta) {
+                `get`("/owners/{ownerId}/pets") {
+                    val ownerId = call.parameters.getTypedOrFail<java.util.UUID>("ownerId", call.application.conversionService)
+                    controller.listPetsByOwner(ownerId, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, listPetsByOwnerMeta)
+            }
         }
 
         /**
@@ -396,14 +417,21 @@ public interface VehicleController {
          * - GET /vehicles List all vehicles (tagged vehicle, alphabetically first verb=get wins)
          * - POST /vehicles Create a vehicle (tagged owner, but post > get alphabetically so owner tag does NOT win)
          */
-        public fun Route.vehicleRoutes(controller: VehicleController) {
-            `get`("/vehicles") {
-                controller.listVehicles(TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, listVehiclesMeta)
-            post("/vehicles") {
-                val vehicle = call.receive<Vehicle>()
-                controller.createVehicle(vehicle, call)
-            }.attributes.put(OperationMetadataKey, createVehicleMeta)
+        public fun Route.vehicleRoutes(
+            controller: VehicleController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(listVehiclesMeta) {
+                `get`("/vehicles") {
+                    controller.listVehicles(TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, listVehiclesMeta)
+            }
+            wrapRoute(createVehicleMeta) {
+                post("/vehicles") {
+                    val vehicle = call.receive<Vehicle>()
+                    controller.createVehicle(vehicle, call)
+                }.attributes.put(OperationMetadataKey, createVehicleMeta)
+            }
         }
 
         /**

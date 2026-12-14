@@ -15,6 +15,7 @@ import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
+import kotlin.Unit
 import kotlin.collections.List
 
 public interface PetsListController {
@@ -41,10 +42,15 @@ public interface PetsListController {
          *
          * - GET /pets/list
          */
-        public fun Route.petsListRoutes(controller: PetsListController) {
-            `get`("/pets/list") {
-                controller.getPets(TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getPetsMeta)
+        public fun Route.petsListRoutes(
+            controller: PetsListController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getPetsMeta) {
+                `get`("/pets/list") {
+                    controller.getPets(TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getPetsMeta)
+            }
         }
 
         /**

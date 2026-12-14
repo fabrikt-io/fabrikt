@@ -20,6 +20,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -51,12 +52,17 @@ public interface RequiredController {
          *
          * - GET /required
          */
-        public fun Route.requiredRoutes(controller: RequiredController) {
-            authenticate("BasicAuth", "BearerAuth", optional = false) {
-                `get`("/required") {
-                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-                    controller.testPath(testString, call)
-                }.attributes.put(OperationMetadataKey, testPathMeta)
+        public fun Route.requiredRoutes(
+            controller: RequiredController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(testPathMeta) {
+                authenticate("BasicAuth", "BearerAuth", optional = false) {
+                    `get`("/required") {
+                        val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+                        controller.testPath(testString, call)
+                    }.attributes.put(OperationMetadataKey, testPathMeta)
+                }
             }
         }
 
@@ -141,11 +147,16 @@ public interface ProhibitedController {
          *
          * - GET /prohibited
          */
-        public fun Route.prohibitedRoutes(controller: ProhibitedController) {
-            `get`("/prohibited") {
-                val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-                controller.testPath(testString, call)
-            }.attributes.put(OperationMetadataKey, testPathMeta)
+        public fun Route.prohibitedRoutes(
+            controller: ProhibitedController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(testPathMeta) {
+                `get`("/prohibited") {
+                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+                    controller.testPath(testString, call)
+                }.attributes.put(OperationMetadataKey, testPathMeta)
+            }
         }
 
         /**
@@ -229,12 +240,17 @@ public interface OptionalController {
          *
          * - GET /optional
          */
-        public fun Route.optionalRoutes(controller: OptionalController) {
-            authenticate("BasicAuth", optional = true) {
-                `get`("/optional") {
-                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-                    controller.testPath(testString, call)
-                }.attributes.put(OperationMetadataKey, testPathMeta)
+        public fun Route.optionalRoutes(
+            controller: OptionalController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(testPathMeta) {
+                authenticate("BasicAuth", optional = true) {
+                    `get`("/optional") {
+                        val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+                        controller.testPath(testString, call)
+                    }.attributes.put(OperationMetadataKey, testPathMeta)
+                }
             }
         }
 
@@ -319,11 +335,16 @@ public interface NoneController {
          *
          * - GET /none
          */
-        public fun Route.noneRoutes(controller: NoneController) {
-            `get`("/none") {
-                val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-                controller.testPath(testString, call)
-            }.attributes.put(OperationMetadataKey, testPathMeta)
+        public fun Route.noneRoutes(
+            controller: NoneController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(testPathMeta) {
+                `get`("/none") {
+                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+                    controller.testPath(testString, call)
+                }.attributes.put(OperationMetadataKey, testPathMeta)
+            }
         }
 
         /**
@@ -407,12 +428,17 @@ public interface DefaultController {
          *
          * - GET /default
          */
-        public fun Route.defaultRoutes(controller: DefaultController) {
-            authenticate("basicAuth", optional = false) {
-                `get`("/default") {
-                    val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-                    controller.testPath(testString, call)
-                }.attributes.put(OperationMetadataKey, testPathMeta)
+        public fun Route.defaultRoutes(
+            controller: DefaultController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(testPathMeta) {
+                authenticate("basicAuth", optional = false) {
+                    `get`("/default") {
+                        val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
+                        controller.testPath(testString, call)
+                    }.attributes.put(OperationMetadataKey, testPathMeta)
+                }
             }
         }
 

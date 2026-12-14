@@ -22,6 +22,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -84,17 +85,24 @@ public interface ExampleController {
          * - GET /example/{b} Returns 100% of the matching records
          * - POST /example
          */
-        public fun Route.exampleRoutes(controller: ExampleController) {
-            `get`("/example/{b}") {
-                val pathB = call.parameters.getTypedOrFail<kotlin.String>("b")
-                val queryB = call.request.queryParameters.getTypedOrFail<kotlin.String>("b")
-                controller.getById(pathB, queryB, call)
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
-            post("/example") {
-                val querySomeObject = call.request.queryParameters.getTypedOrFail<kotlin.String>("someObject")
-                val bodySomeObject = call.receive<SomeObject>()
-                controller.post(querySomeObject, bodySomeObject, call)
-            }.attributes.put(OperationMetadataKey, postMeta)
+        public fun Route.exampleRoutes(
+            controller: ExampleController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getByIdMeta) {
+                `get`("/example/{b}") {
+                    val pathB = call.parameters.getTypedOrFail<kotlin.String>("b")
+                    val queryB = call.request.queryParameters.getTypedOrFail<kotlin.String>("b")
+                    controller.getById(pathB, queryB, call)
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
+            wrapRoute(postMeta) {
+                post("/example") {
+                    val querySomeObject = call.request.queryParameters.getTypedOrFail<kotlin.String>("someObject")
+                    val bodySomeObject = call.receive<SomeObject>()
+                    controller.post(querySomeObject, bodySomeObject, call)
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
         }
 
         /**

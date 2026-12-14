@@ -37,6 +37,7 @@ import kotlin.Boolean
 import kotlin.Int
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -70,11 +71,16 @@ public interface InternalEventsController {
          *
          * - POST /internal/events Generate change events for a list of entities
          */
-        public fun Route.internalEventsRoutes(controller: InternalEventsController) {
-            post("/internal/events") {
-                val bulkEntityDetails = call.receive<BulkEntityDetails>()
-                controller.post(bulkEntityDetails, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, postMeta)
+        public fun Route.internalEventsRoutes(
+            controller: InternalEventsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(postMeta) {
+                post("/internal/events") {
+                    val bulkEntityDetails = call.receive<BulkEntityDetails>()
+                    controller.post(bulkEntityDetails, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
         }
 
         /**
@@ -256,39 +262,50 @@ public interface ContributorsController {
          * - GET /contributors/{id} Get a Contributor by ID
          * - PUT /contributors/{id} Update an existing Contributor
          */
-        public fun Route.contributorsRoutes(controller: ContributorsController) {
-            `get`("/contributors") {
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
-                val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
-                val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
-                controller.searchContributors(xFlowId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, searchContributorsMeta)
-            post("/contributors") {
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val contributor = call.receive<Contributor>()
-                controller.createContributor(xFlowId, idempotencyKey, contributor, call)
-            }.attributes.put(OperationMetadataKey, createContributorMeta)
-            `get`("/contributors/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val ifNoneMatch = call.request.headers["If-None-Match"]
-                val status =
-                    call.request.queryParameters.getTyped<examples.githubApi.models.StatusQueryParam>(
-                        "status",
-                        call.application.conversionService,
-                    )
-                controller.getContributor(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getContributorMeta)
-            put("/contributors/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val ifMatch = call.request.headers.getOrFail("If-Match")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val contributor = call.receive<Contributor>()
-                controller.putById(ifMatch, xFlowId, idempotencyKey, id, contributor, call)
-            }.attributes.put(OperationMetadataKey, putByIdMeta)
+        public fun Route.contributorsRoutes(
+            controller: ContributorsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(searchContributorsMeta) {
+                `get`("/contributors") {
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
+                    val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
+                    val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
+                    controller.searchContributors(xFlowId, limit, includeInactive, cursor, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, searchContributorsMeta)
+            }
+            wrapRoute(createContributorMeta) {
+                post("/contributors") {
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val contributor = call.receive<Contributor>()
+                    controller.createContributor(xFlowId, idempotencyKey, contributor, call)
+                }.attributes.put(OperationMetadataKey, createContributorMeta)
+            }
+            wrapRoute(getContributorMeta) {
+                `get`("/contributors/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val ifNoneMatch = call.request.headers["If-None-Match"]
+                    val status =
+                        call.request.queryParameters.getTyped<examples.githubApi.models.StatusQueryParam>(
+                            "status",
+                            call.application.conversionService,
+                        )
+                    controller.getContributor(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getContributorMeta)
+            }
+            wrapRoute(putByIdMeta) {
+                put("/contributors/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val ifMatch = call.request.headers.getOrFail("If-Match")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val contributor = call.receive<Contributor>()
+                    controller.putById(ifMatch, xFlowId, idempotencyKey, id, contributor, call)
+                }.attributes.put(OperationMetadataKey, putByIdMeta)
+            }
         }
 
         /**
@@ -470,39 +487,50 @@ public interface OrganisationsController {
          * - GET /organisations/{id} Get a Organisation by ID
          * - PUT /organisations/{id} Update an existing Organisation
          */
-        public fun Route.organisationsRoutes(controller: OrganisationsController) {
-            `get`("/organisations") {
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
-                val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
-                val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
-                controller.get(xFlowId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getMeta)
-            post("/organisations") {
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val organisation = call.receive<Organisation>()
-                controller.post(xFlowId, idempotencyKey, organisation, call)
-            }.attributes.put(OperationMetadataKey, postMeta)
-            `get`("/organisations/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val ifNoneMatch = call.request.headers["If-None-Match"]
-                val status =
-                    call.request.queryParameters.getTyped<examples.githubApi.models.StatusQueryParam>(
-                        "status",
-                        call.application.conversionService,
-                    )
-                controller.getById(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
-            put("/organisations/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val ifMatch = call.request.headers.getOrFail("If-Match")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val organisation = call.receive<Organisation>()
-                controller.putById(ifMatch, xFlowId, idempotencyKey, id, organisation, call)
-            }.attributes.put(OperationMetadataKey, putByIdMeta)
+        public fun Route.organisationsRoutes(
+            controller: OrganisationsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/organisations") {
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
+                    val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
+                    val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
+                    controller.get(xFlowId, limit, includeInactive, cursor, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
+            wrapRoute(postMeta) {
+                post("/organisations") {
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val organisation = call.receive<Organisation>()
+                    controller.post(xFlowId, idempotencyKey, organisation, call)
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
+            wrapRoute(getByIdMeta) {
+                `get`("/organisations/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val ifNoneMatch = call.request.headers["If-None-Match"]
+                    val status =
+                        call.request.queryParameters.getTyped<examples.githubApi.models.StatusQueryParam>(
+                            "status",
+                            call.application.conversionService,
+                        )
+                    controller.getById(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
+            wrapRoute(putByIdMeta) {
+                put("/organisations/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val ifMatch = call.request.headers.getOrFail("If-Match")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val organisation = call.receive<Organisation>()
+                    controller.putById(ifMatch, xFlowId, idempotencyKey, id, organisation, call)
+                }.attributes.put(OperationMetadataKey, putByIdMeta)
+            }
         }
 
         /**
@@ -686,36 +714,47 @@ public interface OrganisationsContributorsController {
          * - PUT /organisations/{parent-id}/contributors/{id} Add an existing Contributor to this Organisation
          * - DELETE /organisations/{parent-id}/contributors/{id} Remove Contributor from this Organisation. Does not delete the underlying Contributor.
          */
-        public fun Route.organisationsContributorsRoutes(controller: OrganisationsContributorsController) {
-            `get`("/organisations/{parent-id}/contributors") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
-                val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
-                val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
-                controller.get(xFlowId, parentId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getMeta)
-            `get`("/organisations/{parent-id}/contributors/{id}") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val ifNoneMatch = call.request.headers["If-None-Match"]
-                controller.getById(xFlowId, ifNoneMatch, parentId, id, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
-            put("/organisations/{parent-id}/contributors/{id}") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val ifMatch = call.request.headers.getOrFail("If-Match")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                controller.putById(ifMatch, xFlowId, idempotencyKey, parentId, id, call)
-            }.attributes.put(OperationMetadataKey, putByIdMeta)
-            delete("/organisations/{parent-id}/contributors/{id}") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                controller.deleteById(xFlowId, parentId, id, call)
-            }.attributes.put(OperationMetadataKey, deleteByIdMeta)
+        public fun Route.organisationsContributorsRoutes(
+            controller: OrganisationsContributorsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/organisations/{parent-id}/contributors") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
+                    val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
+                    val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
+                    controller.get(xFlowId, parentId, limit, includeInactive, cursor, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
+            wrapRoute(getByIdMeta) {
+                `get`("/organisations/{parent-id}/contributors/{id}") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val ifNoneMatch = call.request.headers["If-None-Match"]
+                    controller.getById(xFlowId, ifNoneMatch, parentId, id, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
+            wrapRoute(putByIdMeta) {
+                put("/organisations/{parent-id}/contributors/{id}") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val ifMatch = call.request.headers.getOrFail("If-Match")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    controller.putById(ifMatch, xFlowId, idempotencyKey, parentId, id, call)
+                }.attributes.put(OperationMetadataKey, putByIdMeta)
+            }
+            wrapRoute(deleteByIdMeta) {
+                delete("/organisations/{parent-id}/contributors/{id}") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    controller.deleteById(xFlowId, parentId, id, call)
+                }.attributes.put(OperationMetadataKey, deleteByIdMeta)
+            }
         }
 
         /**
@@ -901,41 +940,52 @@ public interface RepositoriesController {
          * - GET /repositories/{id} Get a Repository by ID
          * - PUT /repositories/{id} Update an existing Repository
          */
-        public fun Route.repositoriesRoutes(controller: RepositoriesController) {
-            `get`("/repositories") {
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
-                val slug = call.request.queryParameters.getTyped<kotlin.collections.List<kotlin.String>>("slug")
-                val name = call.request.queryParameters.getTyped<kotlin.collections.List<kotlin.String>>("name")
-                val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
-                val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
-                controller.get(xFlowId, limit, slug, name, includeInactive, cursor, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getMeta)
-            post("/repositories") {
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val repository = call.receive<Repository>()
-                controller.post(xFlowId, idempotencyKey, repository, call)
-            }.attributes.put(OperationMetadataKey, postMeta)
-            `get`("/repositories/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val ifNoneMatch = call.request.headers["If-None-Match"]
-                val status =
-                    call.request.queryParameters.getTyped<examples.githubApi.models.StatusQueryParam>(
-                        "status",
-                        call.application.conversionService,
-                    )
-                controller.getById(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
-            put("/repositories/{id}") {
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val ifMatch = call.request.headers.getOrFail("If-Match")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val repository = call.receive<Repository>()
-                controller.putById(ifMatch, xFlowId, idempotencyKey, id, repository, call)
-            }.attributes.put(OperationMetadataKey, putByIdMeta)
+        public fun Route.repositoriesRoutes(
+            controller: RepositoriesController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/repositories") {
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
+                    val slug = call.request.queryParameters.getTyped<kotlin.collections.List<kotlin.String>>("slug")
+                    val name = call.request.queryParameters.getTyped<kotlin.collections.List<kotlin.String>>("name")
+                    val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
+                    val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
+                    controller.get(xFlowId, limit, slug, name, includeInactive, cursor, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
+            wrapRoute(postMeta) {
+                post("/repositories") {
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val repository = call.receive<Repository>()
+                    controller.post(xFlowId, idempotencyKey, repository, call)
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
+            wrapRoute(getByIdMeta) {
+                `get`("/repositories/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val ifNoneMatch = call.request.headers["If-None-Match"]
+                    val status =
+                        call.request.queryParameters.getTyped<examples.githubApi.models.StatusQueryParam>(
+                            "status",
+                            call.application.conversionService,
+                        )
+                    controller.getById(xFlowId, ifNoneMatch, id, status, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
+            wrapRoute(putByIdMeta) {
+                put("/repositories/{id}") {
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val ifMatch = call.request.headers.getOrFail("If-Match")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val repository = call.receive<Repository>()
+                    controller.putById(ifMatch, xFlowId, idempotencyKey, id, repository, call)
+                }.attributes.put(OperationMetadataKey, putByIdMeta)
+            }
         }
 
         /**
@@ -1123,38 +1173,49 @@ public interface RepositoriesPullRequestsController {
          * - GET /repositories/{parent-id}/pull-requests/{id} Get a PullRequest for this Repository by ID
          * - PUT /repositories/{parent-id}/pull-requests/{id} Update the PullRequest owned by this Repository
          */
-        public fun Route.repositoriesPullRequestsRoutes(controller: RepositoriesPullRequestsController) {
-            `get`("/repositories/{parent-id}/pull-requests") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
-                val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
-                val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
-                controller.get(xFlowId, parentId, limit, includeInactive, cursor, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getMeta)
-            post("/repositories/{parent-id}/pull-requests") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val pullRequest = call.receive<PullRequest>()
-                controller.post(xFlowId, idempotencyKey, parentId, pullRequest, call)
-            }.attributes.put(OperationMetadataKey, postMeta)
-            `get`("/repositories/{parent-id}/pull-requests/{id}") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val ifNoneMatch = call.request.headers["If-None-Match"]
-                controller.getById(xFlowId, ifNoneMatch, parentId, id, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
-            put("/repositories/{parent-id}/pull-requests/{id}") {
-                val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
-                val id = call.parameters.getTypedOrFail<kotlin.String>("id")
-                val ifMatch = call.request.headers.getOrFail("If-Match")
-                val xFlowId = call.request.headers["X-Flow-Id"]
-                val idempotencyKey = call.request.headers["Idempotency-Key"]
-                val pullRequest = call.receive<PullRequest>()
-                controller.putById(ifMatch, xFlowId, idempotencyKey, parentId, id, pullRequest, call)
-            }.attributes.put(OperationMetadataKey, putByIdMeta)
+        public fun Route.repositoriesPullRequestsRoutes(
+            controller: RepositoriesPullRequestsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/repositories/{parent-id}/pull-requests") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val limit = call.request.queryParameters.getTyped<kotlin.Int>("limit")
+                    val includeInactive = call.request.queryParameters.getTyped<kotlin.Boolean>("include_inactive")
+                    val cursor = call.request.queryParameters.getTyped<kotlin.String>("cursor")
+                    controller.get(xFlowId, parentId, limit, includeInactive, cursor, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
+            wrapRoute(postMeta) {
+                post("/repositories/{parent-id}/pull-requests") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val pullRequest = call.receive<PullRequest>()
+                    controller.post(xFlowId, idempotencyKey, parentId, pullRequest, call)
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
+            wrapRoute(getByIdMeta) {
+                `get`("/repositories/{parent-id}/pull-requests/{id}") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val ifNoneMatch = call.request.headers["If-None-Match"]
+                    controller.getById(xFlowId, ifNoneMatch, parentId, id, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
+            wrapRoute(putByIdMeta) {
+                put("/repositories/{parent-id}/pull-requests/{id}") {
+                    val parentId = call.parameters.getTypedOrFail<kotlin.String>("parent-id")
+                    val id = call.parameters.getTypedOrFail<kotlin.String>("id")
+                    val ifMatch = call.request.headers.getOrFail("If-Match")
+                    val xFlowId = call.request.headers["X-Flow-Id"]
+                    val idempotencyKey = call.request.headers["Idempotency-Key"]
+                    val pullRequest = call.receive<PullRequest>()
+                    controller.putById(ifMatch, xFlowId, idempotencyKey, parentId, id, pullRequest, call)
+                }.attributes.put(OperationMetadataKey, putByIdMeta)
+            }
         }
 
         /**

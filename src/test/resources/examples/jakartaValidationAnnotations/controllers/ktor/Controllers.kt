@@ -20,6 +20,7 @@ import kotlin.Any
 import kotlin.Long
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -55,13 +56,18 @@ public interface MaximumTestController {
          *
          * - GET /maximumTest/{pathId}
          */
-        public fun Route.maximumTestRoutes(controller: MaximumTestController) {
-            `get`("/maximumTest/{pathId}") {
-                val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
-                val headerid = call.request.headers["headerid"]
-                val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
-                controller.getById(headerid, pathId, queryid, call)
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.maximumTestRoutes(
+            controller: MaximumTestController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getByIdMeta) {
+                `get`("/maximumTest/{pathId}") {
+                    val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
+                    val headerid = call.request.headers["headerid"]
+                    val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
+                    controller.getById(headerid, pathId, queryid, call)
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
         }
 
         /**
@@ -149,13 +155,18 @@ public interface MinimumTestController {
          *
          * - GET /minimumTest/{pathId}
          */
-        public fun Route.minimumTestRoutes(controller: MinimumTestController) {
-            `get`("/minimumTest/{pathId}") {
-                val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
-                val headerid = call.request.headers["headerid"]
-                val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
-                controller.getById(headerid, pathId, queryid, call)
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.minimumTestRoutes(
+            controller: MinimumTestController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getByIdMeta) {
+                `get`("/minimumTest/{pathId}") {
+                    val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
+                    val headerid = call.request.headers["headerid"]
+                    val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
+                    controller.getById(headerid, pathId, queryid, call)
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
         }
 
         /**
@@ -243,13 +254,18 @@ public interface MinMaxTestController {
          *
          * - GET /minMaxTest/{pathId}
          */
-        public fun Route.minMaxTestRoutes(controller: MinMaxTestController) {
-            `get`("/minMaxTest/{pathId}") {
-                val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
-                val headerid = call.request.headers["headerid"]
-                val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
-                controller.getById(headerid, pathId, queryid, call)
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.minMaxTestRoutes(
+            controller: MinMaxTestController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getByIdMeta) {
+                `get`("/minMaxTest/{pathId}") {
+                    val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
+                    val headerid = call.request.headers["headerid"]
+                    val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
+                    controller.getById(headerid, pathId, queryid, call)
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
         }
 
         /**

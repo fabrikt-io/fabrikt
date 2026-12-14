@@ -20,6 +20,7 @@ import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
+import kotlin.Unit
 
 public interface PetsController {
     /**
@@ -53,21 +54,26 @@ public interface PetsController {
          *
          * - POST /pets
          */
-        public fun Route.petsRoutes(controller: PetsController) {
-            post("/pets") {
-                val status =
-                    call.request.queryParameters.getTyped<examples.directionalEndpoints.models.PetStatusRequest>(
-                        "status",
-                        call.application.conversionService,
-                    )
-                val state =
-                    call.request.queryParameters.getTyped<examples.directionalEndpoints.models.StateRequest>(
-                        "state",
-                        call.application.conversionService,
-                    )
-                val pet = call.receive<PetRequest>()
-                controller.createPet(status, state, pet, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, createPetMeta)
+        public fun Route.petsRoutes(
+            controller: PetsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(createPetMeta) {
+                post("/pets") {
+                    val status =
+                        call.request.queryParameters.getTyped<examples.directionalEndpoints.models.PetStatusRequest>(
+                            "status",
+                            call.application.conversionService,
+                        )
+                    val state =
+                        call.request.queryParameters.getTyped<examples.directionalEndpoints.models.StateRequest>(
+                            "state",
+                            call.application.conversionService,
+                        )
+                    val pet = call.receive<PetRequest>()
+                    controller.createPet(status, state, pet, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, createPetMeta)
+            }
         }
 
         /**

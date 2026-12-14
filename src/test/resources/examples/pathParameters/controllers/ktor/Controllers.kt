@@ -22,6 +22,7 @@ import java.util.UUID
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -59,17 +60,22 @@ public interface PathParamsController {
          *
          * - GET /path-params/{primitiveParam}/{formatParam}/{enumParam} GET with path parameters
          */
-        public fun Route.pathParamsRoutes(controller: PathParamsController) {
-            `get`("/path-params/{primitiveParam}/{formatParam}/{enumParam}") {
-                val primitiveParam = call.parameters.getTypedOrFail<kotlin.String>("primitiveParam")
-                val formatParam = call.parameters.getTypedOrFail<java.util.UUID>("formatParam", call.application.conversionService)
-                val enumParam =
-                    call.parameters.getTypedOrFail<examples.pathParameters.models.PathParamWithEnum>(
-                        "enumParam",
-                        call.application.conversionService,
-                    )
-                controller.getById(primitiveParam, formatParam, enumParam, call)
-            }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.pathParamsRoutes(
+            controller: PathParamsController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getByIdMeta) {
+                `get`("/path-params/{primitiveParam}/{formatParam}/{enumParam}") {
+                    val primitiveParam = call.parameters.getTypedOrFail<kotlin.String>("primitiveParam")
+                    val formatParam = call.parameters.getTypedOrFail<java.util.UUID>("formatParam", call.application.conversionService)
+                    val enumParam =
+                        call.parameters.getTypedOrFail<examples.pathParameters.models.PathParamWithEnum>(
+                            "enumParam",
+                            call.application.conversionService,
+                        )
+                    controller.getById(primitiveParam, formatParam, enumParam, call)
+                }.attributes.put(OperationMetadataKey, getByIdMeta)
+            }
         }
 
         /**

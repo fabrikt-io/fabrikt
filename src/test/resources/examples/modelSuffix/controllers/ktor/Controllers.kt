@@ -24,6 +24,7 @@ import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
+import kotlin.Unit
 import kotlin.collections.List
 import kotlin.collections.Map
 
@@ -77,19 +78,26 @@ public interface ExampleController {
          * - GET /example
          * - POST /example
          */
-        public fun Route.exampleRoutes(controller: ExampleController) {
-            `get`("/example") {
-                val mode =
-                    call.request.queryParameters.getTypedOrFail<examples.modelSuffix.models.ModeParameterDto>(
-                        "mode",
-                        call.application.conversionService,
-                    )
-                controller.get(mode, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, getMeta)
-            post("/example") {
-                val rootType = call.receive<RootTypeDto>()
-                controller.post(rootType, TypedApplicationCall(call))
-            }.attributes.put(OperationMetadataKey, postMeta)
+        public fun Route.exampleRoutes(
+            controller: ExampleController,
+            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
+        ) {
+            wrapRoute(getMeta) {
+                `get`("/example") {
+                    val mode =
+                        call.request.queryParameters.getTypedOrFail<examples.modelSuffix.models.ModeParameterDto>(
+                            "mode",
+                            call.application.conversionService,
+                        )
+                    controller.get(mode, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, getMeta)
+            }
+            wrapRoute(postMeta) {
+                post("/example") {
+                    val rootType = call.receive<RootTypeDto>()
+                    controller.post(rootType, TypedApplicationCall(call))
+                }.attributes.put(OperationMetadataKey, postMeta)
+            }
         }
 
         /**
