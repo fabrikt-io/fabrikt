@@ -255,7 +255,12 @@ class SpringControllerInterfaceGenerator(
             .firstOrNull { it.size == 2 && it[0] == "version" && it[1].isNotBlank() }
             ?.get(1)
 
-    private val springMultipartFileType = ClassName.bestGuess("org.springframework.web.multipart.MultipartFile")
+    private val springMultipartFileType =
+        if (ControllerCodeGenOptionType.WEBFLUX_FILE_PARTS in options) {
+            ClassName.bestGuess("org.springframework.http.codec.multipart.FilePart")
+        } else {
+            ClassName.bestGuess("org.springframework.web.multipart.MultipartFile")
+        }
     private val springMultipartFileTypeList = List::class.asClassName().parameterizedBy(springMultipartFileType)
 
     private fun toParameterSpecBuilder(parameter: MultipartParameter): ParameterSpec.Builder =

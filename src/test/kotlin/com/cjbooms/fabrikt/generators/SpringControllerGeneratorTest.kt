@@ -115,6 +115,48 @@ class SpringControllerGeneratorTest {
         assertThatGenerated(controllers).isEqualTo(expectedControllers)
     }
 
+    private fun multipartControllers(vararg options: ControllerCodeGenOptionType): String =
+        SpringControllerInterfaceGenerator(
+            Packages("examples.multipartUpload"),
+            SourceApi(readTextResource("/examples/multipartUpload/api.yaml")),
+            JavaxValidationAnnotations,
+            options.toSet(),
+        ).generate().toSingleFile()
+
+    @Test
+    fun `suspend WebFlux controllers use FilePart for binary multipart uploads`() {
+        val controllers =
+            multipartControllers(
+                ControllerCodeGenOptionType.SUSPEND_MODIFIER,
+                ControllerCodeGenOptionType.WEBFLUX_FILE_PARTS,
+            )
+
+        val expectedControllers = "/examples/multipartUpload/webflux_file_parts/controllers/spring/Controllers.kt"
+        assertThatGenerated(controllers).isEqualTo(expectedControllers)
+    }
+
+    @Test
+    fun `suspend controllers keep MultipartFile by default`() {
+        val controllers = multipartControllers(ControllerCodeGenOptionType.SUSPEND_MODIFIER)
+
+        assertThat(controllers).contains(
+            "suspend fun uploadSingleFile(",
+            "`file`: MultipartFile",
+            "files: List<MultipartFile>",
+        )
+    }
+
+    @Test
+    fun `WebFlux file parts do not require suspend functions`() {
+        val controllers = multipartControllers(ControllerCodeGenOptionType.WEBFLUX_FILE_PARTS)
+
+        assertThat(controllers).contains(
+            "public fun uploadSingleFile(",
+            "`file`: FilePart",
+            "files: List<FilePart>",
+        )
+    }
+
     @Test
     fun `correct models are generated for ControllerCodeGenOptionType_AUTHENTICATION`() {
         val basePackage = "examples.authentication"
