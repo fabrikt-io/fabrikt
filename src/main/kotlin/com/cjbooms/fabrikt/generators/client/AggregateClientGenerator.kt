@@ -25,12 +25,16 @@ internal fun generateAggregateClient(
         throw ParameterException("--aggregate-client-name must be a simple Kotlin class name.")
     }
 
-    val sharedParameters = firstClient.spec.primaryConstructor?.parameters.orEmpty()
+    val sharedParameters =
+        firstClient.spec.primaryConstructor
+            ?.parameters
+            .orEmpty()
     val constructor = FunSpec.constructorBuilder().addParameters(sharedParameters)
     val builder = TypeSpec.classBuilder(className)
-    val propertyNames = NameAllocator().apply {
-        sharedParameters.forEach { newName(it.name) }
-    }
+    val propertyNames =
+        NameAllocator().apply {
+            sharedParameters.forEach { newName(it.name) }
+        }
     val sharedArguments = sharedParameters.map { CodeBlock.of("%N", it) }.joinToCode(", ")
 
     clients.forEach { client ->
