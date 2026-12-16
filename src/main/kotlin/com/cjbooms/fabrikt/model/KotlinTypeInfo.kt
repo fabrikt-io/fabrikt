@@ -69,6 +69,8 @@ sealed class KotlinTypeInfo(
 
     object Uuid : KotlinTypeInfo(UUID::class)
 
+    object KotlinUuid : KotlinTypeInfo(kotlin.uuid.Uuid::class)
+
     object Uri : KotlinTypeInfo(URI::class)
 
     object ByteArray : KotlinTypeInfo(kotlin.ByteArray::class)
@@ -264,13 +266,13 @@ sealed class KotlinTypeInfo(
                 OasType.Enum ->
                     Enum(schema.getEnumValues(), ModelNameRegistry.getOrRegister(schema, enclosingSchema, direction = direction))
 
-                OasType.Uuid -> {
-                    if (MutableSettings.typeOverrides.contains(CodeGenTypeOverride.UUID_AS_STRING)) {
-                        Text
-                    } else {
-                        Uuid
+                OasType.Uuid ->
+                    when {
+                        CodeGenTypeOverride.UUID_AS_STRING in MutableSettings.typeOverrides -> Text
+                        CodeGenTypeOverride.UUID_AS_UUID in MutableSettings.typeOverrides -> Uuid
+                        CodeGenTypeOverride.UUID_AS_KOTLIN_UUID in MutableSettings.typeOverrides -> KotlinUuid
+                        else -> Uuid
                     }
-                }
 
                 OasType.Uri -> {
                     if (MutableSettings.typeOverrides.contains(CodeGenTypeOverride.URI_AS_STRING)) {

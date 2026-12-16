@@ -179,6 +179,7 @@ object MutableSettings {
                 setOf(
                     CodeGenTypeOverride.UUID_AS_STRING,
                     CodeGenTypeOverride.UUID_AS_UUID,
+                    CodeGenTypeOverride.UUID_AS_KOTLIN_UUID,
                 ),
                 setOf(
                     CodeGenTypeOverride.DATE_AS_STRING,

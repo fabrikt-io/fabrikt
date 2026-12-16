@@ -136,6 +136,22 @@ class KotlinSerializationModelGeneratorTest {
     }
 
     @Test
+    fun `UUID_AS_KOTLIN_UUID uses the built-in Kotlinx serializer`(
+        @TempDir tempDirectory: Path,
+    ) {
+        MutableSettings.addOption(CodeGenTypeOverride.UUID_AS_KOTLIN_UUID)
+        val basePackage = "examples.primitiveTypes"
+        val apiLocation = javaClass.getResource("/examples/primitiveTypes/api.yaml")!!
+        val sourceApi = SourceApi(apiLocation.readText(), baseUri = apiLocation.toURI())
+        val models = ModelGenerator(Packages(basePackage), sourceApi).generate()
+
+        KotlinSourceSet(models.files, Paths.get("")).writeFileTo(tempDirectory.toFile())
+
+        val modelDirectory = tempDirectory.resolve("examples/primitiveTypes/models")
+        assertDirectoryMatches(modelDirectory, "/examples/primitiveTypes/models/uuid_as_kotlin_uuid/")
+    }
+
+    @Test
     fun `ANY_AS_ANY restores the unsupported untyped object failure`() {
         MutableSettings.addOption(CodeGenTypeOverride.ANY_AS_ANY)
         val basePackage = "examples.untypedObject"
