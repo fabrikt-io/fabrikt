@@ -11,6 +11,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.headers
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -41,20 +42,12 @@ public class PetClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<List<Pet>> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/pets""")
-                val params =
-                    buildList {
-                        limit?.let { add("limit=$it") }
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/pets"""
 
         return try {
             val response =
                 httpClient.`get`(url) {
+                    parameter("limit", limit)
                     `header`("Accept", "application/json")
                     headers {
                         apiConfiguration.customHeaders.forEach { (name, value) ->

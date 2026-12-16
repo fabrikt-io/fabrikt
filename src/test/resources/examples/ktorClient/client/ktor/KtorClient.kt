@@ -9,6 +9,7 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.headers
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.put
 import io.ktor.client.request.setBody
@@ -46,22 +47,14 @@ public class ItemsClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<List<Item>> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/items""")
-                val params =
-                    buildList {
-                        limit?.let { add("limit=$it") }
-                        category?.let { add("category=$it") }
-                        priceLimit?.let { add("priceLimit=$it") }
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/items"""
 
         return try {
             val response =
                 httpClient.`get`(url) {
+                    parameter("limit", limit)
+                    parameter("category", category)
+                    parameter("priceLimit", priceLimit)
                     `header`("Accept", "application/json")
                     headers {
                         apiConfiguration.customHeaders.forEach { (name, value) ->
@@ -127,20 +120,12 @@ public class CatalogsItemsClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<Item> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/catalogs/$catalogId/items""")
-                val params =
-                    buildList {
-                        add("randomNumber=$randomNumber")
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/catalogs/$catalogId/items"""
 
         return try {
             val response =
                 httpClient.post(url) {
+                    parameter("randomNumber", randomNumber)
                     `header`("Accept", "application/json")
                     `header`("Content-Type", "application/json")
                     setBody(item)
@@ -276,23 +261,15 @@ public class CatalogsSearchClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<List<Item>> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/catalogs/$catalogId/search""")
-                val params =
-                    buildList {
-                        add("query=$query")
-                        page?.let { add("page=$it") }
-                        sort?.let { add("sort=$it") }
-                        listParam?.forEach { add("listParam=$it") }
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/catalogs/$catalogId/search"""
 
         return try {
             val response =
                 httpClient.`get`(url) {
+                    parameter("query", query)
+                    parameter("page", page)
+                    parameter("sort", sort)
+                    listParam?.forEach { parameter("listParam", it) }
                     `header`("Accept", "application/json")
                     `header`("X-Tracing-ID", xTracingID)
                     headers {
@@ -597,24 +574,16 @@ public class ReservedInvalidWordsClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<Unit> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/reserved-invalid-words""")
-                val params =
-                    buildList {
-                        add("for=${`for`}")
-                        `if`.forEach { add("if=$it") }
-                        add("1234=${`1234`}")
-                        `fun`?.let { add("fun=$it") }
-                        `when`?.forEach { add("when=$it") }
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/reserved-invalid-words"""
 
         return try {
             val response =
                 httpClient.`get`(url) {
+                    parameter("for", `for`)
+                    `if`.forEach { parameter("if", it) }
+                    parameter("1234", `1234`)
+                    parameter("fun", `fun`)
+                    `when`?.forEach { parameter("when", it) }
                     `header`("Accept", "application/json")
                     headers {
                         apiConfiguration.customHeaders.forEach { (name, value) ->

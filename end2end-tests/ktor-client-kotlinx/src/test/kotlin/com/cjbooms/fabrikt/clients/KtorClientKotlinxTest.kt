@@ -17,6 +17,7 @@ import com.marcinziolo.kotlin.wiremock.like
 import com.marcinziolo.kotlin.wiremock.post
 import com.marcinziolo.kotlin.wiremock.returns
 import com.github.tomakehurst.wiremock.client.WireMock.equalTo
+import com.github.tomakehurst.wiremock.client.WireMock.havingExactly
 import com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath
 import com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor
 import com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor
@@ -196,6 +197,61 @@ class KtorClientKotlinxTest {
                     .withQueryParam("listParam", equalTo("value1"))
                     .withQueryParam("listParam", equalTo("value2"))
                     .withQueryParam("listParam", equalTo("value3"))
+            )
+        }
+
+        @Test
+        fun `get request percent-encodes query parameter values`() {
+            wiremock.get {
+                urlPath like "/catalogs/catalog-a/search"
+            } returns {
+                statusCode = 200
+                body = "[]"
+                header = "Content-Type" to "application/json"
+            }
+
+            wiremock.get {
+                urlPath like "/items"
+            } returns {
+                statusCode = 200
+                body = "[]"
+                header = "Content-Type" to "application/json"
+            }
+
+            val queryValue = "a+b=c&injected=1#frag%20 space"
+            val listValues = listOf("cursor+1==", "foo&injected=2", "100% #tag")
+            val categoryValue = "books+music&limit=9999#top%20"
+
+            val searchClient = CatalogsSearchClient(createHttpClient())
+            val itemsClient = ItemsClient(createHttpClient())
+
+            runBlocking {
+                val searchResult = searchClient.searchCatalogItems(
+                    catalogId = "catalog-a",
+                    query = queryValue,
+                    listParam = listValues,
+                    apiConfiguration = apiConfig()
+                )
+                assertInstanceOf<NetworkResult.Success<List<Item>>>(searchResult)
+
+                val itemsResult = itemsClient.getItems(
+                    category = categoryValue,
+                    apiConfiguration = apiConfig()
+                )
+                assertInstanceOf<NetworkResult.Success<List<Item>>>(itemsResult)
+            }
+
+            wiremock.verify(
+                getRequestedFor(urlPathEqualTo("/catalogs/catalog-a/search"))
+                    .withQueryParam("query", equalTo(queryValue))
+                    .withQueryParam("listParam", havingExactly(*listValues.toTypedArray()))
+                    .withoutQueryParam("injected")
+            )
+
+            wiremock.verify(
+                getRequestedFor(urlPathEqualTo("/items"))
+                    .withQueryParam("category", equalTo(categoryValue))
+                    .withoutQueryParam("limit")
             )
         }
 

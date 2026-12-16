@@ -8,6 +8,7 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.`get`
 import io.ktor.client.request.`header`
 import io.ktor.client.request.headers
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
@@ -41,20 +42,12 @@ public class ExampleClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<Unit> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/example/$pathB""")
-                val params =
-                    buildList {
-                        add("b=$queryB")
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/example/$pathB"""
 
         return try {
             val response =
                 httpClient.`get`(url) {
+                    parameter("b", queryB)
                     `header`("Accept", "application/json")
                     headers {
                         apiConfiguration.customHeaders.forEach { (name, value) ->
@@ -108,20 +101,12 @@ public class ExampleClient(
         apiConfiguration: ApiConfiguration = ApiConfiguration(),
     ): NetworkResult<Unit> {
         val basePath = apiConfiguration.basePath.trimEnd('/')
-        val url =
-            buildString {
-                append(basePath)
-                append("""/example""")
-                val params =
-                    buildList {
-                        add("someObject=$querySomeObject")
-                    }
-                if (params.isNotEmpty()) append("?").append(params.joinToString("&"))
-            }
+        val url = basePath + """/example"""
 
         return try {
             val response =
                 httpClient.post(url) {
+                    parameter("someObject", querySomeObject)
                     `header`("Accept", "application/json")
                     `header`("Content-Type", "application/json")
                     setBody(bodySomeObject)
