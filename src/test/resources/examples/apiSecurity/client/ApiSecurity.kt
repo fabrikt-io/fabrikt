@@ -1,10 +1,11 @@
 package examples.apiSecurity.client
 
-import java.util.Base64
+import kotlin.ByteArray
 import kotlin.String
 import kotlin.collections.List
 import kotlin.collections.Map
 import kotlin.collections.Set
+import kotlin.io.encoding.Base64
 
 /**
  * One entry in the schemes dictionary. Only header api keys and bearer/basic/OpenID Connect tokens resolve to request headers here; the other shapes are contract data.
@@ -495,8 +496,8 @@ private fun credentialHeaders(
                         mapOf(
                             "Authorization" to
                                 "Basic " +
-                                Base64.getEncoder().encodeToString(
-                                    (credential.username + ":" + credential.password).toByteArray(Charsets.ISO_8859_1),
+                                Base64.encode(
+                                    (credential.username + ":" + credential.password).encodeLatin1(),
                                 ),
                         )
                     } else {
@@ -509,6 +510,17 @@ private fun credentialHeaders(
         is SecurityScheme.OpenIdConnect ->
             if (credential is Credential.Token) headerValue(credential.token)?.let { mapOf("Authorization" to "Bearer " + it) } else null
     }
+}
+
+private fun String.encodeLatin1(): ByteArray {
+    val bytes = ByteArray(length)
+    var size = 0
+    for ((index, char) in withIndex()) {
+        // Replace a supplementary character with one question mark, as on the JVM.
+        if (char.isLowSurrogate() && index > 0 && this[index - 1].isHighSurrogate()) continue
+        bytes[size++] = if (char.code <= 0xFF) char.code.toByte() else '?'.code.toByte()
+    }
+    return bytes.copyOf(size)
 }
 
 private fun headerValue(`value`: String): String? =

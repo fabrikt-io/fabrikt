@@ -2,6 +2,8 @@
 
 `--http-client-opts OPENAPI_SECURITY` emits an opt-in security declaration for APIs with multiple authentication schemes or scoped combinations. It emits one target-neutral `ApiSecurity.kt` in `<base-package>.client`, identical for every `--http-client-target`. The file contains a scheme dictionary (`schemes`), every operation's effective requirement (`requirements` keyed by raw `operationId`, and `requirementsByPath` keyed by `"<VERB> <path template>"` for interceptors), and pure `resolve` / `resolveFor` functions that take a `CredentialProvider` and return request headers. See the golden [`ApiSecurity.kt`](../../src/test/resources/examples/apiSecurity/client/ApiSecurity.kt) fixture and [`ApiSecurityTest`](../../end2end-tests/okhttp-jackson3/src/test/kotlin/com/cjbooms/fabrikt/ApiSecurityTest.kt) for resolver edge cases. This option replaces the former `OPENAPI_API_KEY_AUTHENTICATION`, `OPENAPI_BEARER_AUTHENTICATION`, and `OPENAPI_OAUTH2_AUTHENTICATION` options.
 
+`ApiSecurity.kt` uses the stable Kotlin standard library `Base64` API from Kotlin 2.2. With Kotlin 1.8.20 through 2.1, add `-opt-in=kotlin.io.encoding.ExperimentalEncodingApi` to your compiler options. Basic authentication encodes credentials as ISO-8859-1.
+
 When an API uses one fixed scheme, pass `additionalHeaders = mapOf("X-API-Key" to key)` directly. The declaration pays for itself when requirements vary per operation.
 
 An operation uses its own `security` declaration when present, otherwise falling back to document-level `security`. Entries in the security array represent alternatives (OR). Schemes inside one entry represent conjunctions (AND). `{}` specifies an empty alternative. `security: []` clears all requirements.
