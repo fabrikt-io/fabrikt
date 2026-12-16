@@ -1,5 +1,7 @@
 openapi: 3.0.0
-paths: {}
+paths:
+  /external:
+    $ref: './external-models.yaml#/paths/~1external'
 info:
   title: ""
   version: ""
