@@ -187,6 +187,11 @@ object MutableSettings {
                     CodeGenTypeOverride.DATE_AS_KOTLINXLOCALDATE,
                 ),
                 setOf(
+                    CodeGenTypeOverride.TIME_AS_STRING,
+                    CodeGenTypeOverride.TIME_AS_OFFSETTIME,
+                    CodeGenTypeOverride.TIME_AS_LOCALTIME,
+                ),
+                setOf(
                     CodeGenTypeOverride.ANY_AS_JSONELEMENT,
                     CodeGenTypeOverride.ANY_AS_ANY,
                 ),

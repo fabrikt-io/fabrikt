@@ -32,6 +32,8 @@ sealed class OasType(
 
     object DateTime : OasType("string", "date-time")
 
+    object Time : OasType("string", "time")
+
     object Text : OasType("string")
 
     object Float : OasType("number", "float")

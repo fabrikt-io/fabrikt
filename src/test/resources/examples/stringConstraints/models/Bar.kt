@@ -34,4 +34,9 @@ public data class Bar(
   @param:JsonProperty("created_at")
   @get:JsonProperty("created_at")
   public val createdAt: OffsetDateTime? = null,
+  @param:JsonProperty("publication_time")
+  @get:JsonProperty("publication_time")
+  @get:NotNull
+  @get:Pattern(regexp = "[\\s\\S]*(?:^\\d{2}:\\d{2}:\\d{2}(Z|[+-]\\d{2}:\\d{2})?\\z)[\\s\\S]*")
+  public val publicationTime: String = "12:30:00+02:00",
 )
