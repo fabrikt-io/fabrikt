@@ -30,6 +30,7 @@ object CodeGen {
             modelAdditionalAnnotations = codeGenArgs.modelAdditionalAnnotations,
             modelSuffix = codeGenArgs.modelSuffix,
             clientOptions = codeGenArgs.clientOptions,
+            aggregateClientName = codeGenArgs.aggregateClientName,
             clientTarget = codeGenArgs.clientTarget,
             openfeignClientName = codeGenArgs.openfeignClientName,
             typeOverrides = codeGenArgs.typeOverrides,

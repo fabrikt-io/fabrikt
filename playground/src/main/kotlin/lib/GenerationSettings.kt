@@ -32,6 +32,7 @@ data class GenerationSettings(
     val modelSuffix: String = "",
     val clientOptions: Set<ClientCodeGenOptionType> = emptySet(),
     val clientTarget: ClientCodeGenTargetType = ClientCodeGenTargetType.default,
+    val aggregateClientName: String? = null,
     val openfeignClientName: String = ClientCodeGenOptionType.DEFAULT_OPEN_FEIGN_CLIENT_NAME,
     /** Raw `<regex>:<replacement>` text, parsed with the CLI converter at generation time. Blank means none. */
     val operationIdTransform: String = "",
@@ -84,6 +85,8 @@ data class GenerationSettings(
             clientTarget = this["clientTarget"]?.let { ClientCodeGenTargetType.valueOf(it) }
                 ?: ClientCodeGenTargetType.default,
 
+            aggregateClientName = this["aggregateClientName"]?.takeIf { it.isNotBlank() },
+
             openfeignClientName = this["openfeignClientName"]?.takeIf { it.isNotBlank() }
                 ?: ClientCodeGenOptionType.DEFAULT_OPEN_FEIGN_CLIENT_NAME,
 
@@ -130,6 +133,7 @@ data class GenerationSettings(
             .plus(modelSuffix.let { "modelSuffix=${it.encodeURLParameter()}" })
             .plus(clientOptions.map { "clientOptions=${it.name}" })
             .plus(clientTarget.let { "clientTarget=${it.name}" })
+            .plus(aggregateClientName?.let { "aggregateClientName=${it.encodeURLParameter()}" })
             .plus(openfeignClientName.let { "openfeignClientName=${it.encodeURLParameter()}" })
             .plus(operationIdTransform.takeIf { it.isNotBlank() }?.let { "operationIdTransform=${it.encodeURLParameter()}" })
             .plus(typeOverrides.map { "typeOverrides=${it.name}" })

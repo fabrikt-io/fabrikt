@@ -87,6 +87,7 @@ class GenerationSettingsTest {
             modelSuffix = "Model",
             clientOptions = setOf(ClientCodeGenOptionType.GROUP_BY_TAG),
             clientTarget = ClientCodeGenTargetType.OK_HTTP,
+            aggregateClientName = "MyApiClient",
             openfeignClientName = "my-client",
             operationIdTransform = "^V2_(.*):v2$1",
             typeOverrides = setOf(CodeGenTypeOverride.DATETIME_AS_INSTANT),
@@ -113,6 +114,7 @@ class GenerationSettingsTest {
             &modelSuffix=Model
             &clientOptions=GROUP_BY_TAG
             &clientTarget=OK_HTTP
+            &aggregateClientName=MyApiClient
             &openfeignClientName=my-client
             &operationIdTransform=%5EV2_%28.%2A%29%3Av2%241
             &typeOverrides=DATETIME_AS_INSTANT
