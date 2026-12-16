@@ -61,7 +61,7 @@ class ApiSecurityGenerator(
             )
         return FileSpec
             .builder(packages.client, "ApiSecurity")
-            .addImport("java.util", "Base64")
+            .addImport("kotlin.io.encoding", "Base64")
             .addType(securitySchemeInterface())
             .addType(locationType)
             .addType(flowType)
@@ -77,6 +77,7 @@ class ApiSecurityGenerator(
             .addType(credentialProviderInterface())
             .addType(apiSecurityObject())
             .addFunction(credentialHeadersFunction())
+            .addFunction(encodeLatin1Function())
             .addFunction(headerValueFunction())
             .addFunction(resolveFunction())
             .addFunction(resolveOrThrowFunction())
@@ -537,6 +538,25 @@ class ApiSecurityGenerator(
             .addCode(CREDENTIAL_HEADERS_BODY)
             .build()
 
+    private fun encodeLatin1Function(): FunSpec =
+        FunSpec
+            .builder("encodeLatin1")
+            .addModifiers(KModifier.PRIVATE)
+            .receiver(STRING)
+            .returns(ByteArray::class)
+            .addCode(
+                """
+                val bytes = ByteArray(length)
+                var size = 0
+                for ((index, char) in withIndex()) {
+                  // Replace a supplementary character with one question mark, as on the JVM.
+                  if (char.isLowSurrogate() && index > 0 && this[index - 1].isHighSurrogate()) continue
+                  bytes[size++] = if (char.code <= 0xFF) char.code.toByte() else '?'.code.toByte()
+                }
+                return bytes.copyOf(size)
+                """.trimIndent() + "\n",
+            ).build()
+
     private fun headerValueFunction(): FunSpec =
         FunSpec
             .builder("headerValue")
@@ -661,8 +681,8 @@ class ApiSecurityGenerator(
                       mapOf(
                         "Authorization" to
                           "Basic " +
-                          Base64.getEncoder().encodeToString(
-                            (credential.username + ":" + credential.password).toByteArray(Charsets.ISO_8859_1),
+                          Base64.encode(
+                            (credential.username + ":" + credential.password).encodeLatin1(),
                           ),
                       )
                     } else {

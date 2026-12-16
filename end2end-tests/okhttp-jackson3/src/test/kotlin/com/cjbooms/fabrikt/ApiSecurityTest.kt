@@ -13,6 +13,7 @@ import com.example.apisecurity.client.resolveOrThrow
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.util.Base64
 
 class ApiSecurityTest {
     private val noCredentials = CredentialProvider { _, _ -> null }
@@ -133,6 +134,17 @@ class ApiSecurityTest {
             .containsExactlyEntriesOf(mapOf("Authorization" to "Bearer t"))
         assertThat(requirement.resolve(ApiSecurity.schemes) { _, _ -> Credential.Basic("user", "pass") })
             .containsExactlyEntriesOf(mapOf("Authorization" to "Basic dXNlcjpwYXNz"))
+    }
+
+    @Test
+    fun `basic credentials retain JVM Latin-1 encoding`() {
+        val requirement = ApiSecurity.requirements.getValue("get_document_by_id")
+        val username = "François"
+        val password = "päss-€-😀-\uD800-\uDC00"
+        val legacyEncoding = Base64.getEncoder().encodeToString("$username:$password".toByteArray(Charsets.ISO_8859_1))
+
+        assertThat(requirement.resolve(ApiSecurity.schemes) { _, _ -> Credential.Basic(username, password) })
+            .containsExactlyEntriesOf(mapOf("Authorization" to "Basic $legacyEncoding"))
     }
 
     @Test
