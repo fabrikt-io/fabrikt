@@ -264,6 +264,9 @@ enum class CodeGenTypeOverride(
     URI_AS_URI("Use `java.net.URI` as the uri type. Default"),
     UUID_AS_STRING("Ignore string format `uuid` and use `String` as the type"),
     UUID_AS_UUID("Use `java.util.UUID` as the uuid type. Default"),
+    UUID_AS_KOTLIN_UUID(
+        "Use `kotlin.uuid.Uuid` for `uuid` (stable in Kotlin 2.4). Jackson needs a serializer and deserializer. Spring controllers need a converter for request parameters",
+    ),
     DATE_AS_STRING("Ignore string format `date` and use `String` as the type"),
     DATE_AS_LOCALDATE("Use `java.time.LocalDate` as the date type. Default for Jackson"),
     DATE_AS_KOTLINXLOCALDATE("Use `kotlinx.datetime.LocalDate` as the date type. Default for kotlinx.serialization"),
