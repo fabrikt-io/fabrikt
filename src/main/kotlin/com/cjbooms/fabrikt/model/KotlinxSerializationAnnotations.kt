@@ -109,6 +109,8 @@ object KotlinxSerializationAnnotations : SerializationAnnotations {
             is KotlinTypeInfo.Date,
             is KotlinTypeInfo.DateTime,
             is KotlinTypeInfo.LocalDateTime,
+            is KotlinTypeInfo.OffsetTime,
+            is KotlinTypeInfo.LocalTime,
             -> true
             else -> false
         }

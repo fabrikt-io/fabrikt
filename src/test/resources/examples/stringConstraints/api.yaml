@@ -66,6 +66,11 @@ components:
           format: date-time
           maxLength: 32
           pattern: '^\d{4}-\d{2}-\d{2}T.+$'
+        publication_time:
+          type: string
+          format: time
+          pattern: '^\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})?$'
+          default: '12:30:00+02:00'
     FooId:
       type: string
       format: foo-id
