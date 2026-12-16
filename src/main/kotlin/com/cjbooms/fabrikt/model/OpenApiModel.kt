@@ -178,6 +178,8 @@ class OpenApi3Document(
 
     internal fun oneOfSuperInterfaces(schema: OpenApiSchema): List<OpenApiSchema> = oneOfRelationships.find(schema)
 
+    val title: String? get() = kaizen.info?.title
+
     val schemas: Map<String, OpenApiSchema>
         get() =
             kaizen.schemas?.mapValues { OpenApiSchema(it.value, schemaSemanticsAt, allOfParentReferences = { allOfParentReferences }) }

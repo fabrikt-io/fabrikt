@@ -45,7 +45,8 @@ class ClientType(
     spec: TypeSpec,
     basePackage: String,
     val imports: Set<Pair<String, String>> = emptySet(),
-) : GeneratedType(spec, clientPackage(basePackage)) {
+    destinationPackage: String = clientPackage(basePackage),
+) : GeneratedType(spec, destinationPackage) {
     companion object {
         const val SIMPLE_CLIENT_SUFFIX = "Client"
     }

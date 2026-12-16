@@ -62,6 +62,7 @@ enum class ClientCodeGenOptionType(
             )
     },
     GROUP_BY_TAG("This option groups clients based on the first tag rather than paths"),
+    AGGREGATE_CLIENT("Generates one class in the base package with a property for each generated client"),
     OKHTTP_NON_NULL_RESPONSE_PAYLOADS(
         "This option makes ApiResponse.data non-null. Responses declared with a body must return one: a missing body, or one that deserializes to null, throws ApiException. An operation that declares both a body response and an empty success response (e.g. 200 and 204) throws on the empty success. Binary responses return an empty ByteArray for an empty body (only for OkHttp clients)",
     ),
