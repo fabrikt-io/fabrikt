@@ -1,7 +1,6 @@
 package examples.jakartaValidationAnnotations.controllers
 
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -12,7 +11,6 @@ import io.ktor.server.plugins.ParameterConversionException
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
-import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
@@ -20,9 +18,6 @@ import kotlin.Any
 import kotlin.Long
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
-import kotlin.collections.List
-import kotlin.collections.Map
 
 public interface MaximumTestController {
     /**
@@ -42,31 +37,17 @@ public interface MaximumTestController {
     )
 
     public companion object {
-        private val getByIdMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/maximumTest/{pathId}",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the MaximumTest resource
          *
          * - GET /maximumTest/{pathId}
          */
-        public fun Route.maximumTestRoutes(
-            controller: MaximumTestController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(getByIdMeta) {
-                `get`("/maximumTest/{pathId}") {
-                    val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
-                    val headerid = call.request.headers["headerid"]
-                    val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
-                    controller.getById(headerid, pathId, queryid, call)
-                }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.maximumTestRoutes(controller: MaximumTestController) {
+            `get`("/maximumTest/{pathId}") {
+                val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
+                val headerid = call.request.headers["headerid"]
+                val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
+                controller.getById(headerid, pathId, queryid, call)
             }
         }
 
@@ -141,31 +122,17 @@ public interface MinimumTestController {
     )
 
     public companion object {
-        private val getByIdMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/minimumTest/{pathId}",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the MinimumTest resource
          *
          * - GET /minimumTest/{pathId}
          */
-        public fun Route.minimumTestRoutes(
-            controller: MinimumTestController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(getByIdMeta) {
-                `get`("/minimumTest/{pathId}") {
-                    val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
-                    val headerid = call.request.headers["headerid"]
-                    val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
-                    controller.getById(headerid, pathId, queryid, call)
-                }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.minimumTestRoutes(controller: MinimumTestController) {
+            `get`("/minimumTest/{pathId}") {
+                val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
+                val headerid = call.request.headers["headerid"]
+                val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
+                controller.getById(headerid, pathId, queryid, call)
             }
         }
 
@@ -240,31 +207,17 @@ public interface MinMaxTestController {
     )
 
     public companion object {
-        private val getByIdMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/minMaxTest/{pathId}",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the MinMaxTest resource
          *
          * - GET /minMaxTest/{pathId}
          */
-        public fun Route.minMaxTestRoutes(
-            controller: MinMaxTestController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(getByIdMeta) {
-                `get`("/minMaxTest/{pathId}") {
-                    val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
-                    val headerid = call.request.headers["headerid"]
-                    val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
-                    controller.getById(headerid, pathId, queryid, call)
-                }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.minMaxTestRoutes(controller: MinMaxTestController) {
+            `get`("/minMaxTest/{pathId}") {
+                val pathId = call.parameters.getTypedOrFail<kotlin.Long>("pathId")
+                val headerid = call.request.headers["headerid"]
+                val queryid = call.request.queryParameters.getTyped<kotlin.Long>("queryid")
+                controller.getById(headerid, pathId, queryid, call)
             }
         }
 
@@ -344,14 +297,3 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
-
-public data class OperationMetadata(
-    public val operationId: String?,
-    public val path: String,
-    public val method: HttpMethod,
-    public val security: List<Map<String, List<String>>>,
-    public val extensions: Map<String, Any?>,
-)
-
-public val OperationMetadataKey: AttributeKey<OperationMetadata> =
-    AttributeKey("OperationMetadata")

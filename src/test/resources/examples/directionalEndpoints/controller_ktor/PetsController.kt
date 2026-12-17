@@ -5,7 +5,6 @@ import examples.directionalEndpoints.models.PetResponse
 import examples.directionalEndpoints.models.PetStatusRequest
 import examples.directionalEndpoints.models.StateRequest
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.server.application.call
 import io.ktor.server.plugins.BadRequestException
@@ -20,7 +19,6 @@ import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
-import kotlin.Unit
 
 public interface PetsController {
     /**
@@ -40,39 +38,25 @@ public interface PetsController {
     )
 
     public companion object {
-        private val createPetMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "createPet",
-                path = "/pets",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Pets resource
          *
          * - POST /pets
          */
-        public fun Route.petsRoutes(
-            controller: PetsController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(createPetMeta) {
-                post("/pets") {
-                    val status =
-                        call.request.queryParameters.getTyped<examples.directionalEndpoints.models.PetStatusRequest>(
-                            "status",
-                            call.application.conversionService,
-                        )
-                    val state =
-                        call.request.queryParameters.getTyped<examples.directionalEndpoints.models.StateRequest>(
-                            "state",
-                            call.application.conversionService,
-                        )
-                    val pet = call.receive<PetRequest>()
-                    controller.createPet(status, state, pet, TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, createPetMeta)
+        public fun Route.petsRoutes(controller: PetsController) {
+            post("/pets") {
+                val status =
+                    call.request.queryParameters.getTyped<examples.directionalEndpoints.models.PetStatusRequest>(
+                        "status",
+                        call.application.conversionService,
+                    )
+                val state =
+                    call.request.queryParameters.getTyped<examples.directionalEndpoints.models.StateRequest>(
+                        "state",
+                        call.application.conversionService,
+                    )
+                val pet = call.receive<PetRequest>()
+                controller.createPet(status, state, pet, TypedApplicationCall(call))
             }
         }
 

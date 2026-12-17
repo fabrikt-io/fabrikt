@@ -2,7 +2,6 @@ package examples.singleAllOf.controllers
 
 import examples.singleAllOf.models.Result
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -13,16 +12,12 @@ import io.ktor.server.plugins.ParameterConversionException
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
-import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
-import kotlin.collections.List
-import kotlin.collections.Map
 
 public interface TestController {
     /**
@@ -34,28 +29,14 @@ public interface TestController {
     public suspend fun test(call: TypedApplicationCall<Result?>)
 
     public companion object {
-        private val testMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "test",
-                path = "/test",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Test resource
          *
          * - GET /test
          */
-        public fun Route.testRoutes(
-            controller: TestController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(testMeta) {
-                `get`("/test") {
-                    controller.test(TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, testMeta)
+        public fun Route.testRoutes(controller: TestController) {
+            `get`("/test") {
+                controller.test(TypedApplicationCall(call))
             }
         }
 
@@ -135,14 +116,3 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
-
-public data class OperationMetadata(
-    public val operationId: String?,
-    public val path: String,
-    public val method: HttpMethod,
-    public val security: List<Map<String, List<String>>>,
-    public val extensions: Map<String, Any?>,
-)
-
-public val OperationMetadataKey: AttributeKey<OperationMetadata> =
-    AttributeKey("OperationMetadata")

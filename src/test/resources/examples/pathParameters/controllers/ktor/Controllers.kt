@@ -2,7 +2,6 @@ package examples.pathParameters.controllers
 
 import examples.pathParameters.models.PathParamWithEnum
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -14,7 +13,6 @@ import io.ktor.server.plugins.dataconversion.conversionService
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
-import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
@@ -22,9 +20,6 @@ import java.util.UUID
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
-import kotlin.collections.List
-import kotlin.collections.Map
 
 public interface PathParamsController {
     /**
@@ -46,35 +41,21 @@ public interface PathParamsController {
     )
 
     public companion object {
-        private val getByIdMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/path-params/{primitiveParam}/{formatParam}/{enumParam}",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the PathParams resource
          *
          * - GET /path-params/{primitiveParam}/{formatParam}/{enumParam} GET with path parameters
          */
-        public fun Route.pathParamsRoutes(
-            controller: PathParamsController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(getByIdMeta) {
-                `get`("/path-params/{primitiveParam}/{formatParam}/{enumParam}") {
-                    val primitiveParam = call.parameters.getTypedOrFail<kotlin.String>("primitiveParam")
-                    val formatParam = call.parameters.getTypedOrFail<java.util.UUID>("formatParam", call.application.conversionService)
-                    val enumParam =
-                        call.parameters.getTypedOrFail<examples.pathParameters.models.PathParamWithEnum>(
-                            "enumParam",
-                            call.application.conversionService,
-                        )
-                    controller.getById(primitiveParam, formatParam, enumParam, call)
-                }.attributes.put(OperationMetadataKey, getByIdMeta)
+        public fun Route.pathParamsRoutes(controller: PathParamsController) {
+            `get`("/path-params/{primitiveParam}/{formatParam}/{enumParam}") {
+                val primitiveParam = call.parameters.getTypedOrFail<kotlin.String>("primitiveParam")
+                val formatParam = call.parameters.getTypedOrFail<java.util.UUID>("formatParam", call.application.conversionService)
+                val enumParam =
+                    call.parameters.getTypedOrFail<examples.pathParameters.models.PathParamWithEnum>(
+                        "enumParam",
+                        call.application.conversionService,
+                    )
+                controller.getById(primitiveParam, formatParam, enumParam, call)
             }
         }
 
@@ -154,14 +135,3 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
-
-public data class OperationMetadata(
-    public val operationId: String?,
-    public val path: String,
-    public val method: HttpMethod,
-    public val security: List<Map<String, List<String>>>,
-    public val extensions: Map<String, Any?>,
-)
-
-public val OperationMetadataKey: AttributeKey<OperationMetadata> =
-    AttributeKey("OperationMetadata")

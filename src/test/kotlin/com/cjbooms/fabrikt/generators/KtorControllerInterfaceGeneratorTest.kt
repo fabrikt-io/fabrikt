@@ -279,9 +279,92 @@ class KtorControllerInterfaceGeneratorTest {
     }
 
     @Test
-    fun `generates OperationMetadata library type and OperationMetadataKey`() {
+    fun `correct controllers are generated for ControllerCodeGenOptionType_KTOR_OPERATION_METADATA_ON`() {
+        val basePackage = "examples.authentication"
+        val api = SourceApi(readTextResource("/examples/authentication/api.yaml"))
+        val expectedPath = "/examples/authentication/ktor_operation_metadata_on/controllers/ktor/Controllers.kt"
+
+        val generator =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_ON),
+            )
+        val library = generator.generateLibrary()
+        val controllers = generator.generate().toSingleFile(library)
+
+        assertThatGenerated(controllers).isEqualTo(expectedPath)
+    }
+
+    @Test
+    fun `correct controllers are generated for ControllerCodeGenOptionType_KTOR_WRAP_ROUTE_ON`() {
+        val basePackage = "examples.authentication"
+        val api = SourceApi(readTextResource("/examples/authentication/api.yaml"))
+        val expectedPath = "/examples/authentication/ktor_wrap_route_on/controllers/ktor/Controllers.kt"
+
+        val generator =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON),
+            )
+        val library = generator.generateLibrary()
+        val controllers = generator.generate().toSingleFile(library)
+
+        assertThatGenerated(controllers).isEqualTo(expectedPath)
+    }
+
+    @Test
+    fun `disambiguates metadata property names for overloaded controller methods with KTOR_OPERATION_METADATA_ON`() {
+        val basePackage = "examples.ktorOperationMetadata"
+        val api = SourceApi(readTextResource("/examples/ktorOperationMetadata/api.yaml"))
+        val expectedPath = "/examples/ktorOperationMetadata/ktor_operation_metadata_on/controllers/ktor/Controllers.kt"
+
+        val generator =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(
+                    ControllerCodeGenOptionType.GROUP_BY_TAG,
+                    ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_ON,
+                ),
+            )
+        val library = generator.generateLibrary()
+        val controllers = generator.generate().toSingleFile(library)
+
+        assertThatGenerated(controllers).isEqualTo(expectedPath)
+    }
+
+    @Test
+    fun `disambiguates metadata property names for overloaded controller methods with KTOR_WRAP_ROUTE_ON`() {
+        val basePackage = "examples.ktorOperationMetadata"
+        val api = SourceApi(readTextResource("/examples/ktorOperationMetadata/api.yaml"))
+        val expectedPath = "/examples/ktorOperationMetadata/ktor_wrap_route_on/controllers/ktor/Controllers.kt"
+
+        val generator =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(
+                    ControllerCodeGenOptionType.GROUP_BY_TAG,
+                    ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON,
+                ),
+            )
+        val library = generator.generateLibrary()
+        val controllers = generator.generate().toSingleFile(library)
+
+        assertThatGenerated(controllers).isEqualTo(expectedPath)
+    }
+
+    @Test
+    fun `generates OperationMetadata library type, OperationMetadataKey, and ApplicationCall accessor when enabled`() {
         val api = SourceApi(readTextResource("/examples/tagGrouping/api.yaml"))
-        val generator = KtorControllerInterfaceGenerator(Packages(basePackage), api)
+        val generator =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_ON),
+            )
 
         val libraryFiles = generator.generateLibrary().toFileSpec()
         val metadataFile = libraryFiles.find { it.name == "OperationMetadata" }
@@ -297,6 +380,23 @@ class KtorControllerInterfaceGeneratorTest {
         assertThat(content).contains(
             "public val OperationMetadataKey: AttributeKey<OperationMetadata> =\n    AttributeKey(\"OperationMetadata\")",
         )
+        assertThat(content).contains("public val ApplicationCall.operationMetadata: OperationMetadata?")
+        assertThat(content).contains("is RoutingCall -> route.attributes.getOrNull(OperationMetadataKey)")
+        assertThat(content).contains("is RoutingPipelineCall -> route.attributes.getOrNull(OperationMetadataKey)")
+    }
+
+    @Test
+    fun `omits OperationMetadata and wrapRoute by default`() {
+        val api = SourceApi(readTextResource("/examples/tagGrouping/api.yaml"))
+        val generator = KtorControllerInterfaceGenerator(Packages(basePackage), api)
+
+        val libraryFiles = generator.generateLibrary().toFileSpec()
+        assertThat(libraryFiles.map { it.name }).containsExactly("TypedApplicationCall")
+
+        val generated = generator.generate().toSingleFile(generator.generateLibrary())
+        assertThat(generated).doesNotContain("OperationMetadata")
+        assertThat(generated).doesNotContain("wrapRoute")
+        assertThat(generated).doesNotContain("attributes.put")
     }
 
     @Test
@@ -358,7 +458,10 @@ class KtorControllerInterfaceGeneratorTest {
             KtorControllerInterfaceGenerator(
                 Packages(basePackage),
                 SourceApi(spec),
-                setOf(ControllerCodeGenOptionType.GROUP_BY_TAG),
+                setOf(
+                    ControllerCodeGenOptionType.GROUP_BY_TAG,
+                    ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_ON,
+                ),
             )
         val generated = generator.generate().toSingleFile(generator.generateLibrary())
 
@@ -378,6 +481,7 @@ class KtorControllerInterfaceGeneratorTest {
         assertThat(generated).contains("\"x-roles\" to listOf(\"reader\", \"writer\")")
         assertThat(generated).contains("\"x-nested\" to mapOf(\"key\" to \"value\", \"nestedFlag\" to false)")
         assertThat(generated).contains("}.attributes.put(OperationMetadataKey, listPetsMeta)")
+        assertThat(generated).doesNotContain("wrapRoute")
 
         // Omitted operationId inherits global security and has empty extensions
         assertThat(generated).contains("private val postMeta: OperationMetadata =")
@@ -399,9 +503,14 @@ class KtorControllerInterfaceGeneratorTest {
     }
 
     @Test
-    fun `wraps routes with wrapRoute for QUERY, authenticate, and contentType blocks`() {
+    fun `wraps routes with wrapRoute for QUERY and contentType blocks when KTOR_WRAP_ROUTE_ON is set`() {
         val queryApi = SourceApi(readTextResource("/examples/queryOperation/api.yaml"))
-        val queryGen = KtorControllerInterfaceGenerator(Packages(basePackage), queryApi)
+        val queryGen =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                queryApi,
+                setOf(ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON),
+            )
         val queryCode = queryGen.generate().toSingleFile(queryGen.generateLibrary())
 
         assertThat(queryCode).contains(
@@ -421,30 +530,13 @@ class KtorControllerInterfaceGeneratorTest {
             """.trimMargin(),
         )
 
-        val authApi = SourceApi(readTextResource("/examples/authentication/api.yaml"))
-        val authGen =
+        val mediaApi = SourceApi(readTextResource("/examples/multipleRequestMediaTypes/api.yaml"))
+        val mediaGen =
             KtorControllerInterfaceGenerator(
                 Packages(basePackage),
-                authApi,
-                setOf(ControllerCodeGenOptionType.AUTHENTICATION),
+                mediaApi,
+                setOf(ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON),
             )
-        val authCode = authGen.generate().toSingleFile(authGen.generateLibrary())
-
-        assertThat(authCode).contains(
-            """
-            |            wrapRoute(testPathMeta) {
-            |                authenticate("BasicAuth", "BearerAuth", optional = false) {
-            |                    `get`("/required") {
-            |                        val testString = call.request.queryParameters.getTypedOrFail<kotlin.String>("testString")
-            |                        controller.testPath(testString, call)
-            |                    }.attributes.put(OperationMetadataKey, testPathMeta)
-            |                }
-            |            }
-            """.trimMargin(),
-        )
-
-        val mediaApi = SourceApi(readTextResource("/examples/multipleRequestMediaTypes/api.yaml"))
-        val mediaGen = KtorControllerInterfaceGenerator(Packages(basePackage), mediaApi)
         val mediaCode = mediaGen.generate().toSingleFile(mediaGen.generateLibrary())
 
         assertThat(mediaCode).contains(
@@ -460,5 +552,65 @@ class KtorControllerInterfaceGeneratorTest {
             |            }
             """.trimMargin(),
         )
+    }
+
+    @Test
+    fun `resolves conflicting Ktor metadata and wrapRoute options safely`() {
+        val api = SourceApi(readTextResource("/examples/authentication/api.yaml"))
+
+        // OFF takes precedence over ON for metadata
+        val metadataConflictGen =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(
+                    ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_ON,
+                    ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_OFF,
+                ),
+            )
+        val metadataConflictCode = metadataConflictGen.generate().toSingleFile(metadataConflictGen.generateLibrary())
+        assertThat(metadataConflictCode).doesNotContain("OperationMetadata")
+
+        // OFF takes precedence over ON for wrapRoute
+        val wrapConflictGen =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(
+                    ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON,
+                    ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_OFF,
+                ),
+            )
+        val wrapConflictCode = wrapConflictGen.generate().toSingleFile(wrapConflictGen.generateLibrary())
+        assertThat(wrapConflictCode).doesNotContain("wrapRoute")
+        assertThat(wrapConflictCode).doesNotContain("OperationMetadata")
+
+        // KTOR_WRAP_ROUTE_ON implies metadata even if KTOR_OPERATION_METADATA_OFF is also set
+        val wrapImpliesMetaGen =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(
+                    ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON,
+                    ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_OFF,
+                ),
+            )
+        val wrapImpliesMetaCode = wrapImpliesMetaGen.generate().toSingleFile(wrapImpliesMetaGen.generateLibrary())
+        assertThat(wrapImpliesMetaCode).contains("wrapRoute")
+        assertThat(wrapImpliesMetaCode).contains("OperationMetadata")
+
+        // AUTHENTICATION takes precedence over KTOR_WRAP_ROUTE_ON
+        val authConflictGen =
+            KtorControllerInterfaceGenerator(
+                Packages(basePackage),
+                api,
+                setOf(
+                    ControllerCodeGenOptionType.AUTHENTICATION,
+                    ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON,
+                ),
+            )
+        val authConflictCode = authConflictGen.generate().toSingleFile(authConflictGen.generateLibrary())
+        assertThat(authConflictCode).contains("authenticate(\"BasicAuth\", \"BearerAuth\", optional = false)")
+        assertThat(authConflictCode).doesNotContain("wrapRoute")
     }
 }

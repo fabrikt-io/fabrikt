@@ -8,7 +8,6 @@ import examples.multipleRequestMediaTypes.models.InlineDetailsRequest
 import examples.multipleRequestMediaTypes.models.RequestsDetailsRequest
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -21,16 +20,13 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.contentType
 import io.ktor.server.routing.post
-import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
 import kotlin.collections.List
-import kotlin.collections.Map
 
 public interface AliasController {
     /**
@@ -46,29 +42,15 @@ public interface AliasController {
     )
 
     public companion object {
-        private val postMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/alias",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Alias resource
          *
          * - POST /alias
          */
-        public fun Route.aliasRoutes(
-            controller: AliasController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(postMeta) {
-                post("/alias") {
-                    val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
-                    controller.post(requestsDetailsRequest, call)
-                }.attributes.put(OperationMetadataKey, postMeta)
+        public fun Route.aliasRoutes(controller: AliasController) {
+            post("/alias") {
+                val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+                controller.post(requestsDetailsRequest, call)
             }
         }
 
@@ -155,50 +137,25 @@ public interface DistinctController {
     )
 
     public companion object {
-        private val createDetailsMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "createDetails",
-                path = "/distinct",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
-        private val createDetailsTextJsonMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "createDetails",
-                path = "/distinct",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Distinct resource
          *
          * - POST /distinct
          * - POST /distinct
          */
-        public fun Route.distinctRoutes(
-            controller: DistinctController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(createDetailsMeta) {
-                contentType(ContentType.parse("application/json")) {
-                    post("/distinct") {
-                        val session = call.request.cookies["session"]
-                        val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
-                        controller.createDetails(session, requestsDetailsRequest, call)
-                    }.attributes.put(OperationMetadataKey, createDetailsMeta)
+        public fun Route.distinctRoutes(controller: DistinctController) {
+            contentType(ContentType.parse("application/json")) {
+                post("/distinct") {
+                    val session = call.request.cookies["session"]
+                    val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+                    controller.createDetails(session, requestsDetailsRequest, call)
                 }
             }
-            wrapRoute(createDetailsTextJsonMeta) {
-                contentType(ContentType.parse("text/json")) {
-                    post("/distinct") {
-                        val session = call.request.cookies["session"]
-                        val countRequest = call.receive<CountRequest>()
-                        controller.createDetailsTextJson(session, countRequest, call)
-                    }.attributes.put(OperationMetadataKey, createDetailsTextJsonMeta)
+            contentType(ContentType.parse("text/json")) {
+                post("/distinct") {
+                    val session = call.request.cookies["session"]
+                    val countRequest = call.receive<CountRequest>()
+                    controller.createDetailsTextJson(session, countRequest, call)
                 }
             }
         }
@@ -270,29 +227,15 @@ public interface InlineController {
     )
 
     public companion object {
-        private val inlineDetailsMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "inlineDetails",
-                path = "/inline",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Inline resource
          *
          * - POST /inline
          */
-        public fun Route.inlineRoutes(
-            controller: InlineController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(inlineDetailsMeta) {
-                post("/inline") {
-                    val body = call.receive<InlineDetailsRequest>()
-                    controller.inlineDetails(body, call)
-                }.attributes.put(OperationMetadataKey, inlineDetailsMeta)
+        public fun Route.inlineRoutes(controller: InlineController) {
+            post("/inline") {
+                val body = call.receive<InlineDetailsRequest>()
+                controller.inlineDetails(body, call)
             }
         }
 
@@ -375,48 +318,23 @@ public interface DifferentInlineController {
     )
 
     public companion object {
-        private val differentInlineMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "differentInline",
-                path = "/different-inline",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
-        private val differentInlineTextJsonMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "differentInline",
-                path = "/different-inline",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the DifferentInline resource
          *
          * - POST /different-inline
          * - POST /different-inline
          */
-        public fun Route.differentInlineRoutes(
-            controller: DifferentInlineController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(differentInlineMeta) {
-                contentType(ContentType.parse("application/json")) {
-                    post("/different-inline") {
-                        val requestBody = call.receive<DifferentInlineRequestApplicationJson>()
-                        controller.differentInline(requestBody, call)
-                    }.attributes.put(OperationMetadataKey, differentInlineMeta)
+        public fun Route.differentInlineRoutes(controller: DifferentInlineController) {
+            contentType(ContentType.parse("application/json")) {
+                post("/different-inline") {
+                    val requestBody = call.receive<DifferentInlineRequestApplicationJson>()
+                    controller.differentInline(requestBody, call)
                 }
             }
-            wrapRoute(differentInlineTextJsonMeta) {
-                contentType(ContentType.parse("text/json")) {
-                    post("/different-inline") {
-                        val textJson = call.receive<DifferentInlineRequestTextJson>()
-                        controller.differentInlineTextJson(textJson, call)
-                    }.attributes.put(OperationMetadataKey, differentInlineTextJsonMeta)
+            contentType(ContentType.parse("text/json")) {
+                post("/different-inline") {
+                    val textJson = call.receive<DifferentInlineRequestTextJson>()
+                    controller.differentInlineTextJson(textJson, call)
                 }
             }
         }
@@ -488,29 +406,15 @@ public interface ArraysController {
     )
 
     public companion object {
-        private val arrayDetailsMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "arrayDetails",
-                path = "/arrays",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Arrays resource
          *
          * - POST /arrays
          */
-        public fun Route.arraysRoutes(
-            controller: ArraysController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(arrayDetailsMeta) {
-                post("/arrays") {
-                    val body = call.receive<List<ArrayDetailsRequestItem>>()
-                    controller.arrayDetails(body, call)
-                }.attributes.put(OperationMetadataKey, arrayDetailsMeta)
+        public fun Route.arraysRoutes(controller: ArraysController) {
+            post("/arrays") {
+                val body = call.receive<List<ArrayDetailsRequestItem>>()
+                controller.arrayDetails(body, call)
             }
         }
 
@@ -581,29 +485,15 @@ public interface ComponentController {
     )
 
     public companion object {
-        private val componentDetailsMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "componentDetails",
-                path = "/component",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Component resource
          *
          * - POST /component
          */
-        public fun Route.componentRoutes(
-            controller: ComponentController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(componentDetailsMeta) {
-                post("/component") {
-                    val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
-                    controller.componentDetails(requestsDetailsRequest, call)
-                }.attributes.put(OperationMetadataKey, componentDetailsMeta)
+        public fun Route.componentRoutes(controller: ComponentController) {
+            post("/component") {
+                val requestsDetailsRequest = call.receive<RequestsDetailsRequest>()
+                controller.componentDetails(requestsDetailsRequest, call)
             }
         }
 
@@ -683,14 +573,3 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
-
-public data class OperationMetadata(
-    public val operationId: String?,
-    public val path: String,
-    public val method: HttpMethod,
-    public val security: List<Map<String, List<String>>>,
-    public val extensions: Map<String, Any?>,
-)
-
-public val OperationMetadataKey: AttributeKey<OperationMetadata> =
-    AttributeKey("OperationMetadata")

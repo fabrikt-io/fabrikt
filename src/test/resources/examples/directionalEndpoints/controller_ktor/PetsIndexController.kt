@@ -2,7 +2,6 @@ package examples.directionalEndpoints.controllers
 
 import examples.directionalEndpoints.models.PetResponse
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.server.application.call
 import io.ktor.server.plugins.BadRequestException
@@ -15,7 +14,6 @@ import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
-import kotlin.Unit
 import kotlin.collections.Map
 
 public interface PetsIndexController {
@@ -28,28 +26,14 @@ public interface PetsIndexController {
     public suspend fun getPetIndex(call: TypedApplicationCall<Map<String, PetResponse?>>)
 
     public companion object {
-        private val getPetIndexMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "getPetIndex",
-                path = "/pets/index",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the PetsIndex resource
          *
          * - GET /pets/index
          */
-        public fun Route.petsIndexRoutes(
-            controller: PetsIndexController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(getPetIndexMeta) {
-                `get`("/pets/index") {
-                    controller.getPetIndex(TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, getPetIndexMeta)
+        public fun Route.petsIndexRoutes(controller: PetsIndexController) {
+            `get`("/pets/index") {
+                controller.getPetIndex(TypedApplicationCall(call))
             }
         }
 

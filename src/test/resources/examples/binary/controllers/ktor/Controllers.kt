@@ -1,7 +1,6 @@
 package ie.zalando.controllers
 
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -13,7 +12,6 @@ import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.post
-import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
@@ -21,9 +19,6 @@ import kotlin.Any
 import kotlin.ByteArray
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
-import kotlin.collections.List
-import kotlin.collections.Map
 
 public interface BinaryDataController {
     /**
@@ -39,29 +34,15 @@ public interface BinaryDataController {
     )
 
     public companion object {
-        private val postBinaryDataMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "postBinaryData",
-                path = "/binary-data",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the BinaryData resource
          *
          * - POST /binary-data
          */
-        public fun Route.binaryDataRoutes(
-            controller: BinaryDataController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(postBinaryDataMeta) {
-                post("/binary-data") {
-                    val applicationOctetStream = call.receive<ByteArray>()
-                    controller.postBinaryData(applicationOctetStream, TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, postBinaryDataMeta)
+        public fun Route.binaryDataRoutes(controller: BinaryDataController) {
+            post("/binary-data") {
+                val applicationOctetStream = call.receive<ByteArray>()
+                controller.postBinaryData(applicationOctetStream, TypedApplicationCall(call))
             }
         }
 
@@ -141,14 +122,3 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
-
-public data class OperationMetadata(
-    public val operationId: String?,
-    public val path: String,
-    public val method: HttpMethod,
-    public val security: List<Map<String, List<String>>>,
-    public val extensions: Map<String, Any?>,
-)
-
-public val OperationMetadataKey: AttributeKey<OperationMetadata> =
-    AttributeKey("OperationMetadata")

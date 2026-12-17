@@ -5,9 +5,19 @@ val fabriktCliJar = rootProject.tasks.named("shadowJar").map { it.outputs.files.
 val fabrikt: Configuration by configurations.creating
 
 val generationDir = "$buildDir/generated"
+val metadataGenerationDir = "$buildDir/generated-metadata"
+val wrapRouteGenerationDir = "$buildDir/generated-wraproute"
+val overloadedMetadataGenerationDir = "$buildDir/generated-overloaded"
 
 sourceSets {
-    main { java.srcDirs("$generationDir/src/main/kotlin") }
+    main {
+        java.srcDirs(
+            "$generationDir/src/main/kotlin",
+            "$metadataGenerationDir/src/main/kotlin",
+            "$wrapRouteGenerationDir/src/main/kotlin",
+            "$overloadedMetadataGenerationDir/src/main/kotlin",
+        )
+    }
     test { java.srcDirs("$generationDir/src/test/kotlin") }
 }
 
@@ -86,6 +96,30 @@ tasks {
         listOf("--serialization-library", "KOTLINX_SERIALIZATION")
     )
 
+    val generateKtorOperationMetadataCode = createCodeGenerationTask(
+        "generateKtorOperationMetadataCode",
+        "src/test/resources/examples/authentication/api.yaml",
+        listOf("--http-controller-opts", "KTOR_OPERATION_METADATA_ON"),
+        outputDir = metadataGenerationDir,
+        basePackage = "com.example.metadata",
+    )
+
+    val generateKtorWrapRouteCode = createCodeGenerationTask(
+        "generateKtorWrapRouteCode",
+        "src/test/resources/examples/githubApi/api.yaml",
+        listOf("--http-controller-opts", "KTOR_WRAP_ROUTE_ON"),
+        outputDir = wrapRouteGenerationDir,
+        basePackage = "com.example.wraproute",
+    )
+
+    val generateKtorOverloadedMetadataCode = createCodeGenerationTask(
+        "generateKtorOverloadedMetadataCode",
+        "src/test/resources/examples/ktorOperationMetadata/api.yaml",
+        listOf("--http-controller-opts", "GROUP_BY_TAG", "--http-controller-opts", "KTOR_OPERATION_METADATA_ON"),
+        outputDir = overloadedMetadataGenerationDir,
+        basePackage = "com.example.overloaded",
+    )
+
     withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
         compilerOptions {
             optIn.add("kotlin.time.ExperimentalTime")
@@ -96,6 +130,9 @@ tasks {
         dependsOn(generateKtorInstantDateTimeCode)
         dependsOn(generateKtorQueryParametersCode)
         dependsOn(generateKtorPathParametersCode)
+        dependsOn(generateKtorOperationMetadataCode)
+        dependsOn(generateKtorWrapRouteCode)
+        dependsOn(generateKtorOverloadedMetadataCode)
     }
 
 
@@ -106,17 +143,21 @@ tasks {
 }
 
 fun TaskContainer.createCodeGenerationTask(
-    name: String, apiFilePath: String, opts: List<String> = emptyList()
+    name: String,
+    apiFilePath: String,
+    opts: List<String> = emptyList(),
+    outputDir: String = generationDir,
+    basePackage: String = "com.example",
 ): TaskProvider<JavaExec> = register(name, JavaExec::class) {
     val apiFile = "${rootProject.projectDir}/$apiFilePath"
     inputs.files(apiFile)
-    outputs.dir(generationDir)
+    outputs.dir(outputDir)
     outputs.cacheIf { true }
     classpath = rootProject.files(fabriktCliJar)
     mainClass.set("io.fabrikt.cli.CodeGen")
     args = listOf(
-        "--output-directory", generationDir,
-        "--base-package", "com.example",
+        "--output-directory", outputDir,
+        "--base-package", basePackage,
         "--api-file", apiFile,
         "--targets", "http_models",
         "--targets", "controllers",

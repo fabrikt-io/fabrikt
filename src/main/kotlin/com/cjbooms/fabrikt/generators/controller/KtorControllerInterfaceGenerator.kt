@@ -48,11 +48,13 @@ import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.TypeVariableName
 import com.squareup.kotlinpoet.UNIT
 import com.squareup.kotlinpoet.asTypeName
+import java.util.logging.Logger
 import kotlin.reflect.KClass
 
 private const val TYPED_APPLICATION_CALL_CLASS_NAME = "TypedApplicationCall"
 private const val OPERATION_METADATA_CLASS_NAME = "OperationMetadata"
 private const val OPERATION_METADATA_KEY_NAME = "OperationMetadataKey"
+private const val OPERATION_METADATA_PROPERTY_NAME = "operationMetadata"
 
 /**
  * Generates controller interface and routing functions for Ktor.
@@ -71,6 +73,48 @@ class KtorControllerInterfaceGenerator(
 ) : ControllerInterfaceGenerator {
     private val groupingStrategy: GroupingStrategy
         get() = groupingStrategyFrom(options)
+
+    private val includeWrapRoute: Boolean =
+        run {
+            val requested = ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_ON in options
+            when {
+                requested && ControllerCodeGenOptionType.KTOR_WRAP_ROUTE_OFF in options -> {
+                    logger.warning(
+                        "Both Ktor wrapRoute options are set; using KTOR_WRAP_ROUTE_OFF. Remove it to select KTOR_WRAP_ROUTE_ON.",
+                    )
+                    false
+                }
+                requested && ControllerCodeGenOptionType.AUTHENTICATION in options -> {
+                    logger.warning(
+                        "Both AUTHENTICATION and KTOR_WRAP_ROUTE_ON are set; using AUTHENTICATION. Remove AUTHENTICATION to select KTOR_WRAP_ROUTE_ON.",
+                    )
+                    false
+                }
+                else -> requested
+            }
+        }
+
+    private val includeOperationMetadata: Boolean =
+        run {
+            val requested = ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_ON in options
+            when {
+                includeWrapRoute -> {
+                    if (ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_OFF in options) {
+                        logger.warning(
+                            "KTOR_WRAP_ROUTE_ON requires operation metadata; ignoring KTOR_OPERATION_METADATA_OFF. Remove KTOR_WRAP_ROUTE_ON to disable metadata.",
+                        )
+                    }
+                    true
+                }
+                requested && ControllerCodeGenOptionType.KTOR_OPERATION_METADATA_OFF in options -> {
+                    logger.warning(
+                        "Both Ktor operation metadata options are set; using KTOR_OPERATION_METADATA_OFF. Remove it to select KTOR_OPERATION_METADATA_ON.",
+                    )
+                    false
+                }
+                else -> requested
+            }
+        }
 
     override fun generate(): KtorControllers {
         val routeClass = ClassName("io.ktor.server.routing", "Route")
@@ -102,14 +146,19 @@ class KtorControllerInterfaceGenerator(
                         .addParameter(
                             "controller",
                             ClassName(packages.controllers, ControllerGeneratorUtils.controllerName(resourceName)),
-                        ).addParameter(
-                            ParameterSpec
-                                .builder("wrapRoute", wrapRouteType)
-                                .defaultValue("{ _, build -> build() }")
-                                .build(),
-                        ).addKdoc("Mounts all routes for the $resourceName resource\n\n")
+                        ).apply {
+                            if (includeWrapRoute) {
+                                addParameter(
+                                    ParameterSpec
+                                        .builder("wrapRoute", wrapRouteType)
+                                        .defaultValue("{ _, build -> build() }")
+                                        .build(),
+                                )
+                            }
+                        }.addKdoc("Mounts all routes for the $resourceName resource\n\n")
 
                 val metadataProperties = mutableListOf<PropertySpec>()
+                val usedMetadataNames = mutableSetOf<String>()
 
                 paths.forEach { path ->
                     api
@@ -117,12 +166,20 @@ class KtorControllerInterfaceGenerator(
                         .filter { (verb, _) -> verb.toUpperCase() != "HEAD" }
                         .forEach { (verb, operation) ->
                             val methodName = getMethodName(operation, verb, path)
-                            val metadataPropName = "${methodName}Meta"
-                            metadataProperties += buildOperationMetadataProperty(metadataPropName, operation, verb, path)
+                            val metadataPropName =
+                                if (includeOperationMetadata) {
+                                    uniqueMetadataPropertyName(methodName, usedMetadataNames).also { propName ->
+                                        metadataProperties += buildOperationMetadataProperty(propName, operation, verb, path)
+                                    }
+                                } else {
+                                    null
+                                }
 
                             // add route handler
                             val routeCode = buildRouteCode(operation, verb, path, metadataPropName)
-                            routeFunBuilder.beginControlFlow("wrapRoute(%L)", metadataPropName)
+                            if (includeWrapRoute) {
+                                routeFunBuilder.beginControlFlow("wrapRoute(%L)", metadataPropName!!)
+                            }
                             if (operation.hasDistinctRequestRepresentations) {
                                 operation.requestBody.contentMediaTypes.keys.forEach { mediaType ->
                                     routeFunBuilder
@@ -137,7 +194,9 @@ class KtorControllerInterfaceGenerator(
                             } else {
                                 routeFunBuilder.addCode(routeCode)
                             }
-                            routeFunBuilder.endControlFlow()
+                            if (includeWrapRoute) {
+                                routeFunBuilder.endControlFlow()
+                            }
                             val description = (operation.summary ?: operation.description).orEmpty().trimEnd()
                             routeFunBuilder.addKdoc(
                                 "- %L %L%L\n",
@@ -171,6 +230,19 @@ class KtorControllerInterfaceGenerator(
         return KtorControllers(
             controllerInterfaces.map { ControllerType(it, packages.base) }.toSet(),
         )
+    }
+
+    private fun uniqueMetadataPropertyName(
+        methodName: String,
+        usedNames: MutableSet<String>,
+    ): String {
+        val baseName = "${methodName}Meta"
+        var candidate = baseName
+        var suffix = 2
+        while (!usedNames.add(candidate)) {
+            candidate = "$baseName${suffix++}"
+        }
+        return candidate
     }
 
     /**
@@ -238,7 +310,7 @@ class KtorControllerInterfaceGenerator(
         operation: OpenApiOperation,
         verb: String,
         path: Map.Entry<String, OpenApiPath>,
-        metadataPropName: String,
+        metadataPropName: String?,
     ): CodeBlock {
         val builder = CodeBlock.builder()
 
@@ -409,19 +481,18 @@ class KtorControllerInterfaceGenerator(
                 .unindent()
                 .addStatement("}")
                 .unindent()
-                .addStatement(
-                    "}.attributes.put(%M, %L)",
-                    MemberName(packages.controllers, OPERATION_METADATA_KEY_NAME),
-                    metadataPropName,
-                )
         } else {
-            builder
-                .unindent()
-                .addStatement(
-                    "}.attributes.put(%M, %L)",
-                    MemberName(packages.controllers, OPERATION_METADATA_KEY_NAME),
-                    metadataPropName,
-                )
+            builder.unindent()
+        }
+
+        if (metadataPropName != null) {
+            builder.addStatement(
+                "}.attributes.put(%M, %L)",
+                MemberName(packages.controllers, OPERATION_METADATA_KEY_NAME),
+                metadataPropName,
+            )
+        } else {
+            builder.addStatement("}")
         }
 
         if (addAuth) {
@@ -473,10 +544,14 @@ class KtorControllerInterfaceGenerator(
     }
 
     override fun generateLibrary(): Collection<ControllerLibraryType> =
-        setOf(
-            buildTypedApplicationCall(),
-            buildOperationMetadata(),
-        )
+        if (includeOperationMetadata) {
+            setOf(
+                buildTypedApplicationCall(),
+                buildOperationMetadata(),
+            )
+        } else {
+            setOf(buildTypedApplicationCall())
+        }
 
     private fun buildOperationMetadata(): ControllerLibraryType {
         val httpMethodClass = ClassName("io.ktor.http", "HttpMethod")
@@ -531,7 +606,35 @@ class KtorControllerInterfaceGenerator(
                 .initializer("\n%T(%S)", attributeKeyClass, OPERATION_METADATA_CLASS_NAME)
                 .build()
 
-        return ControllerLibraryType(spec, packages.base, listOf(keyProperty))
+        val applicationCallClass = ClassName("io.ktor.server.application", "ApplicationCall")
+        val routingCallClass = ClassName("io.ktor.server.routing", "RoutingCall")
+        val routingPipelineCallClass = ClassName("io.ktor.server.routing", "RoutingPipelineCall")
+        val operationMetadataProperty =
+            PropertySpec
+                .builder(OPERATION_METADATA_PROPERTY_NAME, metadataClassName.copy(nullable = true))
+                .receiver(applicationCallClass)
+                .getter(
+                    FunSpec
+                        .getterBuilder()
+                        .addCode(
+                            CodeBlock
+                                .builder()
+                                .beginControlFlow("return when (this)")
+                                .addStatement(
+                                    "is %T -> route.attributes.getOrNull(%L)",
+                                    routingCallClass,
+                                    OPERATION_METADATA_KEY_NAME,
+                                ).addStatement(
+                                    "is %T -> route.attributes.getOrNull(%L)",
+                                    routingPipelineCallClass,
+                                    OPERATION_METADATA_KEY_NAME,
+                                ).addStatement("else -> null")
+                                .endControlFlow()
+                                .build(),
+                        ).build(),
+                ).build()
+
+        return ControllerLibraryType(spec, packages.base, listOf(keyProperty, operationMetadataProperty))
     }
 
     private fun buildOperationMetadataProperty(
@@ -890,6 +993,10 @@ class KtorControllerInterfaceGenerator(
                     .addFileDisclaimer()
                     .build()
             }
+    }
+
+    companion object {
+        private val logger = Logger.getGlobal()
     }
 }
 

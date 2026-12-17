@@ -2,7 +2,6 @@ package examples.directionalEndpoints.controllers
 
 import examples.directionalEndpoints.models.PetResponse
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.server.application.call
 import io.ktor.server.plugins.BadRequestException
@@ -15,7 +14,6 @@ import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
-import kotlin.Unit
 
 public interface PetsUploadController {
     /**
@@ -29,28 +27,14 @@ public interface PetsUploadController {
     public suspend fun uploadPet(call: TypedApplicationCall<PetResponse>)
 
     public companion object {
-        private val uploadPetMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "uploadPet",
-                path = "/pets/upload",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the PetsUpload resource
          *
          * - POST /pets/upload
          */
-        public fun Route.petsUploadRoutes(
-            controller: PetsUploadController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(uploadPetMeta) {
-                post("/pets/upload") {
-                    controller.uploadPet(TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, uploadPetMeta)
+        public fun Route.petsUploadRoutes(controller: PetsUploadController) {
+            post("/pets/upload") {
+                controller.uploadPet(TypedApplicationCall(call))
             }
         }
 

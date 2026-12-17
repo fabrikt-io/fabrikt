@@ -1,23 +1,25 @@
 package com.cjbooms.fabrikt.servers.ktor
 
-import com.example.controllers.ContributorsController
-import com.example.controllers.ContributorsController.Companion.contributorsRoutes
-import com.example.controllers.DefaultController
-import com.example.controllers.DefaultController.Companion.defaultRoutes
-import com.example.controllers.NoneController
-import com.example.controllers.NoneController.Companion.noneRoutes
-import com.example.controllers.OperationMetadata
-import com.example.controllers.OperationMetadataKey
-import com.example.controllers.OptionalController
-import com.example.controllers.OptionalController.Companion.optionalRoutes
-import com.example.controllers.ProhibitedController
-import com.example.controllers.ProhibitedController.Companion.prohibitedRoutes
-import com.example.controllers.RequiredController
-import com.example.controllers.RequiredController.Companion.requiredRoutes
-import com.example.controllers.TypedApplicationCall
-import com.example.models.Contributor
-import com.example.models.ContributorQueryResult
-import com.example.models.StatusQueryParam
+import com.example.metadata.controllers.DefaultController
+import com.example.metadata.controllers.DefaultController.Companion.defaultRoutes
+import com.example.metadata.controllers.NoneController
+import com.example.metadata.controllers.NoneController.Companion.noneRoutes
+import com.example.metadata.controllers.OperationMetadata
+import com.example.metadata.controllers.OptionalController
+import com.example.metadata.controllers.OptionalController.Companion.optionalRoutes
+import com.example.metadata.controllers.ProhibitedController
+import com.example.metadata.controllers.ProhibitedController.Companion.prohibitedRoutes
+import com.example.metadata.controllers.RequiredController
+import com.example.metadata.controllers.RequiredController.Companion.requiredRoutes
+import com.example.metadata.controllers.operationMetadata
+import com.example.overloaded.controllers.PetsController
+import com.example.overloaded.controllers.PetsController.Companion.petsRoutes
+import com.example.wraproute.controllers.ContributorsController
+import com.example.wraproute.controllers.ContributorsController.Companion.contributorsRoutes
+import com.example.wraproute.controllers.TypedApplicationCall
+import com.example.wraproute.models.Contributor
+import com.example.wraproute.models.ContributorQueryResult
+import com.example.wraproute.models.StatusQueryParam
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpMethod
@@ -33,14 +35,17 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.RouteSelector
 import io.ktor.server.routing.RouteSelectorEvaluation
-import io.ktor.server.routing.RoutingPipelineCall
 import io.ktor.server.routing.RoutingResolveContext
+import io.ktor.server.routing.get
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import com.example.overloaded.controllers.operationMetadata as overloadedOperationMetadata
+import com.example.wraproute.controllers.OperationMetadata as WrapRouteOperationMetadata
+import com.example.wraproute.controllers.operationMetadata as wrapRouteOperationMetadata
 
 class KtorOperationMetadataTest {
     private fun ApplicationTestBuilder.configureAuth() {
@@ -52,21 +57,22 @@ class KtorOperationMetadataTest {
     }
 
     @Test
-    fun `exposes resolved OperationMetadata on call route attributes for every route`() {
-        val captured = mutableListOf<OperationMetadata>()
+    fun `exposes resolved OperationMetadata via ApplicationCall_operationMetadata and returns null for non-generated routes`() {
+        val captured = mutableListOf<OperationMetadata?>()
 
         val capturePlugin =
             createRouteScopedPlugin("CaptureMetadata") {
                 onCall { call ->
-                    val routingCall = call as RoutingPipelineCall
-                    captured += routingCall.route.attributes[OperationMetadataKey]
+                    captured += call.operationMetadata
                 }
             }
 
         testApplication {
-            configureAuth()
             routing {
                 install(capturePlugin)
+                get("/health") {
+                    call.respond(HttpStatusCode.OK)
+                }
                 requiredRoutes(
                     object : RequiredController {
                         override suspend fun testPath(
@@ -109,21 +115,17 @@ class KtorOperationMetadataTest {
                 )
             }
 
-            assertEquals(
-                HttpStatusCode.OK,
-                client.get("/required?testString=a") { header("Authorization", "Basic dGVzdDp0ZXN0") }.status,
-            )
+            assertEquals(HttpStatusCode.OK, client.get("/health").status)
+            assertEquals(HttpStatusCode.OK, client.get("/required?testString=a").status)
             assertEquals(HttpStatusCode.OK, client.get("/prohibited?testString=a").status)
             assertEquals(HttpStatusCode.OK, client.get("/optional?testString=a").status)
             assertEquals(HttpStatusCode.OK, client.get("/none?testString=a").status)
-            assertEquals(
-                HttpStatusCode.OK,
-                client.get("/default?testString=a") { header("Authorization", "Basic dGVzdDp0ZXN0") }.status,
-            )
+            assertEquals(HttpStatusCode.OK, client.get("/default?testString=a").status)
         }
 
         assertEquals(
             listOf(
+                null,
                 OperationMetadata(
                     operationId = "testPath",
                     path = "/required",
@@ -171,7 +173,7 @@ class KtorOperationMetadataTest {
         val denyBasicAuthPlugin =
             createRouteScopedPlugin("DenyBasicAuth") {
                 onCall { call ->
-                    val metadata = (call as RoutingPipelineCall).route.attributes[OperationMetadataKey]
+                    val metadata = call.operationMetadata ?: return@onCall
                     if (metadata.security.any { "basicAuth" in it }) {
                         call.respond(HttpStatusCode.Forbidden)
                     }
@@ -179,7 +181,6 @@ class KtorOperationMetadataTest {
             }
 
         testApplication {
-            configureAuth()
             routing {
                 install(denyBasicAuthPlugin)
                 defaultRoutes(
@@ -195,14 +196,44 @@ class KtorOperationMetadataTest {
                 )
             }
 
-            val response =
-                client.get("/default?testString=a") {
-                    header("Authorization", "Basic dGVzdDp0ZXN0")
-                }
+            val response = client.get("/default?testString=a")
 
             assertEquals(HttpStatusCode.Forbidden, response.status)
             assertFalse(controllerCalled)
         }
+    }
+
+    @Test
+    fun `overloaded controller operations attach distinct OperationMetadata`() {
+        val capturedPaths = mutableListOf<String?>()
+
+        val capturePlugin =
+            createRouteScopedPlugin("CaptureOverloadedMetadata") {
+                onCall { call ->
+                    capturedPaths += call.overloadedOperationMetadata?.path
+                }
+            }
+
+        testApplication {
+            routing {
+                install(capturePlugin)
+                petsRoutes(
+                    object : PetsController {
+                        override suspend fun get(call: ApplicationCall) = call.respond(HttpStatusCode.OK)
+
+                        override suspend fun get(
+                            q: String,
+                            call: ApplicationCall,
+                        ) = call.respond(HttpStatusCode.OK)
+                    },
+                )
+            }
+
+            assertEquals(HttpStatusCode.OK, client.get("/pets").status)
+            assertEquals(HttpStatusCode.OK, client.get("/pets/search?q=cat").status)
+        }
+
+        assertEquals(listOf<String?>("/pets", "/pets/search"), capturedPaths)
     }
 
     private fun stubContributorsController(): ContributorsController =
@@ -272,13 +303,13 @@ class KtorOperationMetadataTest {
         val apiVersionHeaderPlugin =
             createRouteScopedPlugin("ApiVersionHeader") {
                 onCall { call ->
-                    val metadata = (call as RoutingPipelineCall).route.attributes[OperationMetadataKey]
+                    val metadata = call.wrapRouteOperationMetadata ?: return@onCall
                     capturedIds += metadata.operationId
                     call.response.header("X-Matched-Version", metadata.extensions["x-spring-api-version"].toString())
                 }
             }
 
-        val wrapWithApiVersionHeader: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { metadata, build ->
+        val wrapWithApiVersionHeader: Route.(WrapRouteOperationMetadata, Route.() -> Unit) -> Unit = { metadata, build ->
             if (metadata.extensions["x-spring-api-version"] == "2") {
                 val scopedRoute =
                     createChild(

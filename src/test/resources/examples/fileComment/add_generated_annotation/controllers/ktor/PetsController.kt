@@ -2,7 +2,6 @@ package com.example.controllers
 
 import com.example.models.Pet
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.Parameters
 import io.ktor.server.application.call
 import io.ktor.server.plugins.BadRequestException
@@ -16,7 +15,6 @@ import io.ktor.util.reflect.typeInfo
 import javax.`annotation`.processing.Generated
 import kotlin.Any
 import kotlin.String
-import kotlin.Unit
 import kotlin.collections.List
 
 @Generated(
@@ -39,28 +37,14 @@ public interface PetsController {
         comments = "Generated with Fabrikt v27.0.1",
     )
     public companion object {
-        private val listPetsMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = "listPets",
-                path = "/pets",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Pets resource
          *
          * - GET /pets List all pets
          */
-        public fun Route.petsRoutes(
-            controller: PetsController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(listPetsMeta) {
-                `get`("/pets") {
-                    controller.listPets(TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, listPetsMeta)
+        public fun Route.petsRoutes(controller: PetsController) {
+            `get`("/pets") {
+                controller.listPets(TypedApplicationCall(call))
             }
         }
 

@@ -3,7 +3,6 @@ package examples.modelSuffix.controllers
 import examples.modelSuffix.models.ModeParameterDto
 import examples.modelSuffix.models.RootTypeDto
 import io.ktor.http.Headers
-import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.Parameters
 import io.ktor.server.application.ApplicationCall
@@ -17,16 +16,12 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.`get`
 import io.ktor.server.routing.post
-import io.ktor.util.AttributeKey
 import io.ktor.util.converters.ConversionService
 import io.ktor.util.converters.DefaultConversionService
 import io.ktor.util.reflect.typeInfo
 import kotlin.Any
 import kotlin.String
 import kotlin.Suppress
-import kotlin.Unit
-import kotlin.collections.List
-import kotlin.collections.Map
 
 public interface ExampleController {
     /**
@@ -54,49 +49,24 @@ public interface ExampleController {
     )
 
     public companion object {
-        private val getMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/example",
-                method = HttpMethod.Get,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
-        private val postMeta: OperationMetadata =
-            OperationMetadata(
-                operationId = null,
-                path = "/example",
-                method = HttpMethod.Post,
-                security = emptyList(),
-                extensions = emptyMap(),
-            )
-
         /**
          * Mounts all routes for the Example resource
          *
          * - GET /example
          * - POST /example
          */
-        public fun Route.exampleRoutes(
-            controller: ExampleController,
-            wrapRoute: Route.(OperationMetadata, Route.() -> Unit) -> Unit = { _, build -> build() },
-        ) {
-            wrapRoute(getMeta) {
-                `get`("/example") {
-                    val mode =
-                        call.request.queryParameters.getTypedOrFail<examples.modelSuffix.models.ModeParameterDto>(
-                            "mode",
-                            call.application.conversionService,
-                        )
-                    controller.get(mode, TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, getMeta)
+        public fun Route.exampleRoutes(controller: ExampleController) {
+            `get`("/example") {
+                val mode =
+                    call.request.queryParameters.getTypedOrFail<examples.modelSuffix.models.ModeParameterDto>(
+                        "mode",
+                        call.application.conversionService,
+                    )
+                controller.get(mode, TypedApplicationCall(call))
             }
-            wrapRoute(postMeta) {
-                post("/example") {
-                    val rootType = call.receive<RootTypeDto>()
-                    controller.post(rootType, TypedApplicationCall(call))
-                }.attributes.put(OperationMetadataKey, postMeta)
+            post("/example") {
+                val rootType = call.receive<RootTypeDto>()
+                controller.post(rootType, TypedApplicationCall(call))
             }
         }
 
@@ -176,14 +146,3 @@ public class TypedApplicationCall<R : Any>(
         respond(status, message)
     }
 }
-
-public data class OperationMetadata(
-    public val operationId: String?,
-    public val path: String,
-    public val method: HttpMethod,
-    public val security: List<Map<String, List<String>>>,
-    public val extensions: Map<String, Any?>,
-)
-
-public val OperationMetadataKey: AttributeKey<OperationMetadata> =
-    AttributeKey("OperationMetadata")
