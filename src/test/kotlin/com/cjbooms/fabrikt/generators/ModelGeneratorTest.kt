@@ -11,6 +11,7 @@ import com.cjbooms.fabrikt.cli.CustomTypeMapping
 import com.cjbooms.fabrikt.cli.JacksonNullabilityMode
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
 import com.cjbooms.fabrikt.cli.OutputOptionType
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.cli.SerializationLibrary
 import com.cjbooms.fabrikt.cli.ValidationLibrary
 import com.cjbooms.fabrikt.configurations.Packages
@@ -422,6 +423,11 @@ class ModelGeneratorTest {
             MutableSettings.updateSettings(
                 genTypes = setOf(CodeGenerationType.HTTP_MODELS),
                 customTypeMappings = listOf(CustomTypeMapping.parse("object:money=examples.customObjectMapping.Money")),
+                schemaTypeMappings =
+                    listOf(
+                        SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                        SchemaTypeMapping.parse("Merchant=examples.customObjectMapping.Merchant"),
+                    ),
             )
         }
         if (testCaseName == "sharedCompositionMappedContracts") {

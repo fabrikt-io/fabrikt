@@ -4,9 +4,11 @@ import com.cjbooms.fabrikt.cli.ClientCodeGenOptionType
 import com.cjbooms.fabrikt.cli.ClientCodeGenTargetType
 import com.cjbooms.fabrikt.cli.CodeGenTypeOverride
 import com.cjbooms.fabrikt.cli.CodeGenerationType
+import com.cjbooms.fabrikt.cli.CustomTypeMapping
 import com.cjbooms.fabrikt.cli.ExternalReferencesResolutionMode
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
 import com.cjbooms.fabrikt.cli.OutputOptionType
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.cli.SerializationLibrary
 import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.client.OkHttpClientGenerator
@@ -163,6 +165,30 @@ class OkHttpClientGeneratorTest {
         listOf("HttpUtil.kt", "ApiModels.kt", "OAuth.kt").forEach {
             assertThatGenerated(library.contentOf(it)).isEqualTo("$expected/client/$it")
         }
+    }
+
+    @Test
+    fun `client parameters use the Kotlin types of mapped schemas`() {
+        MutableSettings.updateSettings(
+            genTypes = setOf(CodeGenerationType.CLIENT),
+            clientTarget = ClientCodeGenTargetType.OK_HTTP,
+            customTypeMappings = listOf(CustomTypeMapping.parse("object:money=examples.customObjectMapping.Money")),
+            schemaTypeMappings =
+                listOf(
+                    SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                    SchemaTypeMapping.parse("Merchant=examples.customObjectMapping.Merchant"),
+                ),
+        )
+        val packages = Packages("examples.customObjectMapping")
+        val sourceApi = SourceApi(readTextResource("/examples/customObjectMapping/api.yaml"))
+
+        val client =
+            OkHttpClientGenerator(packages, sourceApi, Paths.get("src/main/kotlin"))
+                .generate(emptySet())
+                .clients
+                .toSingleFile()
+
+        assertThatGenerated(client).isEqualTo("/examples/customObjectMapping/client/ApiClient.kt")
     }
 
     @Test

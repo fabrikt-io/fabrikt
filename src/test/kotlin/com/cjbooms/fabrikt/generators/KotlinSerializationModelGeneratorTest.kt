@@ -4,6 +4,7 @@ import com.cjbooms.fabrikt.cli.CodeGenTypeOverride
 import com.cjbooms.fabrikt.cli.CodeGenerationType
 import com.cjbooms.fabrikt.cli.CustomTypeMapping
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.cli.SerializationLibrary
 import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.model.ModelGenerator
@@ -109,6 +110,12 @@ class KotlinSerializationModelGeneratorTest {
                     listOf(
                         CustomTypeMapping.parse(
                             "string:duration=java.time.Duration;kotlinx=examples.customTypeMapping.DurationAsIsoStringSerializer",
+                        ),
+                    ),
+                schemaTypeMappings =
+                    listOf(
+                        SchemaTypeMapping.parse(
+                            "Timeout=java.time.Duration;kotlinx=examples.customTypeMapping.DurationAsIsoStringSerializer",
                         ),
                     ),
             )

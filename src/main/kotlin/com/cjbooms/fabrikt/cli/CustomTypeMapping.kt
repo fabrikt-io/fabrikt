@@ -24,24 +24,24 @@ data class CustomTypeMapping(
             return CustomTypeMapping(
                 openApiType = match.groups["openApiType"]!!.value.lowercase(),
                 format = match.groups["format"]!!.value.lowercase(),
-                kotlinType = className(match.groups["kotlinType"]!!.value, "Kotlin type"),
-                kotlinxSerializer = match.groups["kotlinxSerializer"]?.value?.let { className(it, "kotlinx serializer") },
+                kotlinType = fullyQualifiedClassName(match.groups["kotlinType"]!!.value, "Kotlin type"),
+                kotlinxSerializer = match.groups["kotlinxSerializer"]?.value?.let { fullyQualifiedClassName(it, "kotlinx serializer") },
             )
         }
-
-        private fun className(
-            value: String,
-            description: String,
-        ): ClassName =
-            try {
-                ClassName.bestGuess(value).also {
-                    require(it.packageName.isNotEmpty())
-                }
-            } catch (_: IllegalArgumentException) {
-                throw ParameterException("$description '$value' must be a fully qualified class name.")
-            }
     }
 }
+
+internal fun fullyQualifiedClassName(
+    value: String,
+    description: String,
+): ClassName =
+    try {
+        ClassName.bestGuess(value).also {
+            require(it.packageName.isNotEmpty())
+        }
+    } catch (_: IllegalArgumentException) {
+        throw ParameterException("$description '$value' must be a fully qualified class name.")
+    }
 
 class CustomTypeMappingConverter : IStringConverter<CustomTypeMapping> {
     override fun convert(value: String): CustomTypeMapping = CustomTypeMapping.parse(value)

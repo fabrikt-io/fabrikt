@@ -24,8 +24,8 @@ Each entry links to the fixture directory and lists its input specification, gen
 | [`anyOfOneOfAllOf`](../src/test/resources/examples/anyOfOneOfAllOf) | `api.yaml` | `models/` | Resolves complex combinations of `anyOf`, `oneOf`, and `allOf` composition. |
 | [`companionObject`](../src/test/resources/examples/companionObject) | `api.yaml` | `models/` | Adds empty companion objects to generated data classes via `--http-model-opts INCLUDE_COMPANION_OBJECT`. |
 | [`customExtensions`](../src/test/resources/examples/customExtensions) | `api.yaml` | `models/` | Generates models that preserve and process vendor specification extensions. |
-| [`customObjectMapping`](../src/test/resources/examples/customObjectMapping) | `api.yaml` | `models/` | Maps custom object types to user-specified target class bindings. |
-| [`customTypeMapping`](../src/test/resources/examples/customTypeMapping) | `api.yaml` | `models/` | Maps OpenAPI primitive and format types to user-defined Kotlin types. |
+| [`customObjectMapping`](../src/test/resources/examples/customObjectMapping) | `api.yaml` | `models/`, `controllers/`, `client/` | Maps custom object types to user-specified target class bindings, and named schemas to Kotlin types with `--schema-type-mapping` in models, controller parameters and client parameters. |
+| [`customTypeMapping`](../src/test/resources/examples/customTypeMapping) | `api.yaml` | `models/` | Maps OpenAPI primitive and format types, and a named schema, to user-defined Kotlin types with kotlinx serializers. |
 | [`defaultValues`](../src/test/resources/examples/defaultValues) | `api.yaml` | `models/` | Generates default property initializers for primitive, string, and enum properties. |
 | [`deprecatedModels`](../src/test/resources/examples/deprecatedModels) | `api.yaml` | `models/` | Marks deprecated schemas with Kotlin `@Deprecated` annotations. |
 | [`directionalModels`](../src/test/resources/examples/directionalModels) | `api.yaml` | `models/` | Generates distinct `*Request` and `*Response` models separating readOnly and writeOnly fields. |
