@@ -10,6 +10,7 @@ import com.cjbooms.fabrikt.util.NormalisedString.toKotlinParameterName
 import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.PropertySpec
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import com.squareup.kotlinpoet.asTypeName
@@ -63,7 +64,10 @@ class ControllerType(
 class ControllerLibraryType(
     spec: TypeSpec,
     basePackage: String,
-) : GeneratedType(spec, controllersPackage(basePackage))
+    properties: List<PropertySpec> = emptyList(),
+) : GeneratedType(spec, controllersPackage(basePackage)) {
+    val properties: List<PropertySpec> = properties.map { it.withVisibility() }
+}
 
 data class Models(
     val models: Collection<ModelType>,
@@ -96,7 +100,11 @@ fun <T : GeneratedType> Collection<T>.toFileSpec(): Collection<FileSpec> =
                 .builder(it.destinationPackage, it.className.simpleName)
                 .addFileDisclaimer()
                 .addType(it.spec)
-                .build()
+                .apply {
+                    if (it is ControllerLibraryType) {
+                        it.properties.forEach(::addProperty)
+                    }
+                }.build()
         }
 
 /**

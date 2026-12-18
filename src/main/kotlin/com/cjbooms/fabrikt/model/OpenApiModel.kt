@@ -266,7 +266,7 @@ class OpenApiOperation(
         )
     val securityRequirements: List<OpenApiSecurityRequirement>
         get() = kaizen.securityRequirements?.map(::OpenApiSecurityRequirement) ?: emptyList()
-    val extensions: Map<String, Any> get() = kaizen.extensions ?: emptyMap()
+    val extensions: Map<String, Any?> get() = kaizen.extensions ?: emptyMap()
 
     fun withRequestContent(
         content: Map<String, OpenApiMediaType>,
