@@ -346,4 +346,66 @@ class KtorOperationMetadataTest {
 
         assertEquals(listOf<String?>("searchContributors"), capturedIds)
     }
+
+    @Test
+    fun `exposes OperationMetadata inside controller methods receiving TypedApplicationCall`() {
+        val capturedFromTypedCall = mutableListOf<String?>()
+        val capturedFromUpcastCall = mutableListOf<String?>()
+
+        fun readAsApplicationCall(call: ApplicationCall): String? = call.wrapRouteOperationMetadata?.operationId
+
+        testApplication {
+            routing {
+                contributorsRoutes(
+                    object : ContributorsController {
+                        override suspend fun searchContributors(
+                            xFlowId: String?,
+                            limit: Int?,
+                            includeInactive: Boolean?,
+                            cursor: String?,
+                            call: TypedApplicationCall<ContributorQueryResult>,
+                        ) {
+                            capturedFromTypedCall += call.wrapRouteOperationMetadata?.operationId
+                            capturedFromUpcastCall += readAsApplicationCall(call)
+                            call.respond(HttpStatusCode.OK)
+                        }
+
+                        override suspend fun createContributor(
+                            xFlowId: String?,
+                            idempotencyKey: String?,
+                            contributor: Contributor,
+                            call: ApplicationCall,
+                        ) = call.respond(HttpStatusCode.Created)
+
+                        override suspend fun getContributor(
+                            xFlowId: String?,
+                            ifNoneMatch: String?,
+                            id: String,
+                            status: StatusQueryParam?,
+                            call: TypedApplicationCall<Contributor>,
+                        ) {
+                            capturedFromTypedCall += call.wrapRouteOperationMetadata?.operationId
+                            capturedFromUpcastCall += readAsApplicationCall(call)
+                            call.respond(HttpStatusCode.OK)
+                        }
+
+                        override suspend fun putById(
+                            ifMatch: String,
+                            xFlowId: String?,
+                            idempotencyKey: String?,
+                            id: String,
+                            contributor: Contributor,
+                            call: ApplicationCall,
+                        ) = call.respond(HttpStatusCode.NoContent)
+                    },
+                )
+            }
+
+            assertEquals(HttpStatusCode.OK, client.get("/contributors").status)
+            assertEquals(HttpStatusCode.OK, client.get("/contributors/123").status)
+        }
+
+        assertEquals(listOf<String?>("searchContributors", "getContributor"), capturedFromTypedCall)
+        assertEquals(listOf<String?>("searchContributors", "getContributor"), capturedFromUpcastCall)
+    }
 }

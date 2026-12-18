@@ -498,7 +498,7 @@ public interface DefaultController {
  * @param R The type of the response body
  */
 public class TypedApplicationCall<R : Any>(
-    private val applicationCall: ApplicationCall,
+    internal val applicationCall: ApplicationCall,
 ) : ApplicationCall by applicationCall {
     @Suppress("unused")
     public suspend inline fun <reified T : R> respondTyped(message: T) {
@@ -530,5 +530,6 @@ public val ApplicationCall.operationMetadata: OperationMetadata?
         when (this) {
             is RoutingCall -> route.attributes.getOrNull(OperationMetadataKey)
             is RoutingPipelineCall -> route.attributes.getOrNull(OperationMetadataKey)
+            is TypedApplicationCall<*> -> applicationCall.operationMetadata
             else -> null
         }

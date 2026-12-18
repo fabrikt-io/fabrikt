@@ -42,6 +42,7 @@ import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.STAR
 import com.squareup.kotlinpoet.STRING
 import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
@@ -609,6 +610,7 @@ class KtorControllerInterfaceGenerator(
         val applicationCallClass = ClassName("io.ktor.server.application", "ApplicationCall")
         val routingCallClass = ClassName("io.ktor.server.routing", "RoutingCall")
         val routingPipelineCallClass = ClassName("io.ktor.server.routing", "RoutingPipelineCall")
+        val typedApplicationCallClass = ClassName(packages.controllers, TYPED_APPLICATION_CALL_CLASS_NAME).parameterizedBy(STAR)
         val operationMetadataProperty =
             PropertySpec
                 .builder(OPERATION_METADATA_PROPERTY_NAME, metadataClassName.copy(nullable = true))
@@ -628,6 +630,10 @@ class KtorControllerInterfaceGenerator(
                                     "is %T -> route.attributes.getOrNull(%L)",
                                     routingPipelineCallClass,
                                     OPERATION_METADATA_KEY_NAME,
+                                ).addStatement(
+                                    "is %T -> applicationCall.%L",
+                                    typedApplicationCallClass,
+                                    OPERATION_METADATA_PROPERTY_NAME,
                                 ).addStatement("else -> null")
                                 .endControlFlow()
                                 .build(),
@@ -792,7 +798,7 @@ class KtorControllerInterfaceGenerator(
                 ).addProperty(
                     PropertySpec
                         .builder("applicationCall", ClassName("io.ktor.server.application", "ApplicationCall"))
-                        .addModifiers(KModifier.PRIVATE)
+                        .addModifiers(if (includeOperationMetadata) KModifier.INTERNAL else KModifier.PRIVATE)
                         .initializer("applicationCall")
                         .build(),
                 ).addKdoc(
