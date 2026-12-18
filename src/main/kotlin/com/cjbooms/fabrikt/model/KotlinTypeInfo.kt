@@ -18,6 +18,7 @@ import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedEnumDefinition
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedObjectDefinition
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedOneOfSuperInterface
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedTypedAdditionalProperties
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.isNamedComponent
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isNamedEnumUnion
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterface
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterfaceWithDiscriminator
@@ -189,6 +190,7 @@ sealed class KotlinTypeInfo(
             direction: ModelDirection? = null,
             seenArraySchemas: Set<String> = emptySet(),
         ): KotlinTypeInfo {
+            schemaTypeMapping(schema)?.let { return it }
             MutableSettings.customTypeMappings
                 .find {
                     it.openApiType.equals(schema.type, ignoreCase = true) &&
@@ -388,6 +390,13 @@ sealed class KotlinTypeInfo(
                         getOverridableAnyType()
                     }
             }
+        }
+
+        private fun schemaTypeMapping(schema: OpenApiSchema): Custom? {
+            if (MutableSettings.schemaTypeMappings.isEmpty() || !schema.isNamedComponent()) return null
+            return MutableSettings.schemaTypeMappings
+                .find { it.schemaName == schema.name }
+                ?.let { Custom(it.kotlinType, it.kotlinxSerializer, schema.type == OasType.Object.type) }
         }
 
         // Matches a $ref directly into a component's property (e.g. Product/properties/state).

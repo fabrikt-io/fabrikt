@@ -19,6 +19,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
+  /merchants/{merchant_id}/orders:
+    get:
+      operationId: getMerchantOrders
+      parameters:
+        - name: merchant_id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/MerchantId'
+        - name: partner_ids
+          in: query
+          required: false
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/MerchantId'
+        - name: X-Reseller-Id
+          in: header
+          required: false
+          schema:
+            $ref: '#/components/schemas/MerchantId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MerchantOrders'
 components:
   schemas:
     Order:
@@ -44,3 +72,33 @@ components:
           type: string
         currency:
           type: string
+    MerchantId:
+      type: string
+      format: uuid
+    Merchant:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: '#/components/schemas/MerchantId'
+    MerchantOrders:
+      type: object
+      required:
+        - merchant_id
+        - merchant
+        - partner_ids
+        - partner_ids_by_region
+      properties:
+        merchant_id:
+          $ref: '#/components/schemas/MerchantId'
+        merchant:
+          $ref: '#/components/schemas/Merchant'
+        partner_ids:
+          type: array
+          items:
+            $ref: '#/components/schemas/MerchantId'
+        partner_ids_by_region:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MerchantId'

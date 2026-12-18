@@ -238,6 +238,16 @@ class CodeGenArgs {
     var customTypeMappings: List<CustomTypeMapping> = emptyList()
 
     @Parameter(
+        names = ["--schema-type-mapping"],
+        description =
+            "Map a named schema in components/schemas to a Kotlin type. Use SchemaName=KotlinFqcn. " +
+                "Fabrikt generates no class for the schema and uses the Kotlin type wherever the schema is referenced. " +
+                "Optionally add ;kotlinx=SerializerFqcn for kotlinx.serialization. Takes precedence over --custom-type-mapping.",
+        converter = SchemaTypeMappingConverter::class,
+    )
+    var schemaTypeMappings: List<SchemaTypeMapping> = emptyList()
+
+    @Parameter(
         names = ["--validation-library"],
         description = "Specify which validation library to use for annotations in generated model classes. Default: JAKARTA_VALIDATION",
         converter = ValidationLibraryOptionConverter::class,

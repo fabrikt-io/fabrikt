@@ -77,6 +77,12 @@ fun FlowContent.specForm(settings: GenerationSettings) = div {
             "string:uuid=java.util.UUID\nstring:money=com.example.Money;kotlinx=com.example.MoneySerializer",
             settings.customTypeMappings.joinToString("\n"),
         )
+        textAreaBox(
+            "schemaTypeMappings",
+            "One mapping per line: SchemaName=KotlinFqcn, optionally followed by ;kotlinx=SerializerFqcn",
+            "MerchantId=com.example.MerchantId\nMoney=com.example.Money;kotlinx=com.example.MoneySerializer",
+            settings.schemaTypeMappings.joinToString("\n"),
+        )
 
         div("h3 mt3 mb1") { +"Client Options" }
         enumSelectBox("clientTarget", ClientCodeGenTargetType.values(), settings.clientTarget.name)

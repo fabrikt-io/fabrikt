@@ -38,6 +38,8 @@ data class GenerationSettings(
     val typeOverrides: Set<CodeGenTypeOverride> = emptySet(),
     /** Raw `type:format=Fqcn[;kotlinx=Fqcn]` entries, one per element, parsed at generation time. */
     val customTypeMappings: List<String> = emptyList(),
+    /** Raw `SchemaName=Fqcn[;kotlinx=Fqcn]` entries, one per element, parsed at generation time. */
+    val schemaTypeMappings: List<String> = emptyList(),
     val validationLibrary: ValidationLibrary = ValidationLibrary.default,
     val externalRefResolutionMode: ExternalReferencesResolutionMode = ExternalReferencesResolutionMode.default,
     val dependenciesGenerationMode: DependenciesGenerationMode = DependenciesGenerationMode.NONE,
@@ -96,6 +98,9 @@ data class GenerationSettings(
             customTypeMappings = this.getAll("customTypeMappings")
                 ?.flatMap { it.lines() }?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList(),
 
+            schemaTypeMappings = this.getAll("schemaTypeMappings")
+                ?.flatMap { it.lines() }?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList(),
+
             validationLibrary = this["validationLibrary"]?.let { ValidationLibrary.valueOf(it) }
                 ?: ValidationLibrary.default,
 
@@ -134,6 +139,7 @@ data class GenerationSettings(
             .plus(operationIdTransform.takeIf { it.isNotBlank() }?.let { "operationIdTransform=${it.encodeURLParameter()}" })
             .plus(typeOverrides.map { "typeOverrides=${it.name}" })
             .plus(customTypeMappings.map { "customTypeMappings=${it.encodeURLParameter()}" })
+            .plus(schemaTypeMappings.map { "schemaTypeMappings=${it.encodeURLParameter()}" })
             .plus(validationLibrary.let { "validationLibrary=${it.name}" })
             .plus(externalRefResolutionMode.let { "externalRefResolutionMode=${it.name}" })
             .plus(outputOptions.map { "outputOptions=${it.name}" })
