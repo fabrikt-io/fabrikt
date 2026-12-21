@@ -756,7 +756,7 @@ class ModelGenerator(
                     is PropertyInfo.Field ->
                         if (it.typeInfo is KotlinTypeInfo.Enum && !it.isInherited) {
                             setOf(buildEnumClass(it.schema.singleAggregatedEnumAliasSchema() ?: it.schema, it.typeInfo))
-                        } else if (!it.isInherited && it.schema.isOneOfSuperInterface()) {
+                        } else if (!it.isInherited && it.schema.isInlinedOneOfSuperInterface()) {
                             setOf(
                                 oneOfSuperInterface(
                                     schema = it.schema,

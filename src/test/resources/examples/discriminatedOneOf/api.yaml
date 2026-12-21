@@ -634,6 +634,18 @@ components:
       properties:
         id: {type: string}
         direction: {type: string}
+    ShipmentInboundNotification:
+      type: object
+      required: [shipment, data]
+      properties:
+        shipment:
+          $ref: '#/components/schemas/ShipmentInbound'
+        data:
+          type: object
+          required: [shipment]
+          properties:
+            shipment:
+              $ref: '#/components/schemas/ShipmentInbound'
 
     # Two mapping keys select the same variant.
     Adjustment:
