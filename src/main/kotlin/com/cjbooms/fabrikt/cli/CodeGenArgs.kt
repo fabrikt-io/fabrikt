@@ -240,9 +240,10 @@ class CodeGenArgs {
     @Parameter(
         names = ["--schema-type-mapping"],
         description =
-            "Map a named schema in components/schemas to a Kotlin type. Use SchemaName=KotlinFqcn. " +
-                "Fabrikt generates no class for the schema and uses the Kotlin type wherever the schema is referenced. " +
-                "Optionally add ;kotlinx=SerializerFqcn for kotlinx.serialization. Takes precedence over --custom-type-mapping.",
+            "Map a named schema in components/schemas that Fabrikt generates no class for, such as a string id, to a Kotlin type. " +
+                "Use SchemaName=KotlinFqcn. Fabrikt uses the Kotlin type wherever the schema is referenced. " +
+                "Optionally add ;kotlinx=SerializerFqcn for kotlinx.serialization. Takes precedence over --custom-type-mapping. " +
+                "Generated clients send the type's toString() as a path, query or header value. A server needs a converter from String.",
         converter = SchemaTypeMappingConverter::class,
     )
     var schemaTypeMappings: List<SchemaTypeMapping> = emptyList()

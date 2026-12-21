@@ -426,7 +426,6 @@ class ModelGeneratorTest {
                 schemaTypeMappings =
                     listOf(
                         SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
-                        SchemaTypeMapping.parse("Merchant=examples.customObjectMapping.Merchant"),
                     ),
             )
         }
@@ -441,6 +440,23 @@ class ModelGeneratorTest {
             "examples.${testCaseName.replace("/", ".")}",
             "/examples/$testCaseName/api.yaml",
             "/examples/$testCaseName/models/",
+        )
+    }
+
+    @Test
+    fun `schema type mappings leave schemas that generate a class unchanged`() {
+        MutableSettings.updateSettings(
+            genTypes = setOf(CodeGenerationType.HTTP_MODELS),
+            schemaTypeMappings =
+                listOf(
+                    SchemaTypeMapping.parse("State=com.example.State"),
+                    SchemaTypeMapping.parse("StateA=com.example.StateA"),
+                ),
+        )
+        assertModelsMatchFixture(
+            "examples.oneOfMarkerInterface",
+            "/examples/oneOfMarkerInterface/api.yaml",
+            "/examples/oneOfMarkerInterface/models/",
         )
     }
 

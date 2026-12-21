@@ -23,6 +23,7 @@ import com.cjbooms.fabrikt.util.SchemaParserExtensions.isNamedEnumUnion
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterface
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterfaceWithDiscriminator
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSchemaAbsent
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSimpleType
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSubTypeDeductionEnabled
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isUnsupportedComplexInlinedDefinition
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.singleAggregatedAliasSchema
@@ -394,9 +395,15 @@ sealed class KotlinTypeInfo(
 
         private fun schemaTypeMapping(schema: OpenApiSchema): Custom? {
             if (MutableSettings.schemaTypeMappings.isEmpty() || !schema.isNamedComponent()) return null
-            return MutableSettings.schemaTypeMappings
-                .find { it.schemaName == schema.name }
-                ?.let { Custom(it.kotlinType, it.kotlinxSerializer, schema.type == OasType.Object.type) }
+            val mapping = MutableSettings.schemaTypeMappings.find { it.schemaName == schema.name } ?: return null
+            if (!schema.isSimpleType() || schema.isNamedEnumUnion()) {
+                logger.warning(
+                    "Ignoring --schema-type-mapping for schema ${schema.name}: Fabrikt generates a class for this schema. " +
+                        "Map an object schema with --custom-type-mapping object:<format>=<KotlinFqcn>.",
+                )
+                return null
+            }
+            return Custom(mapping.kotlinType, mapping.kotlinxSerializer, schema.type == OasType.Object.type)
         }
 
         // Matches a $ref directly into a component's property (e.g. Product/properties/state).

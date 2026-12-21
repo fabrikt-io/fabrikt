@@ -340,7 +340,7 @@ Usage: <main class> [options]
 |                                         |   `ADD_FILE_DISCLAIMER` - This option adds a disclaimer to the generated files. |
 |                                         |   `ADD_GENERATED_ANNOTATION` - Annotate generated types and top-level functions with javax.annotation.processing.Generated. |
 |   `--resources-path`                    | Allows the path for generated resources to be overridden. Defaults to `src/main/resources` |
-|   `--schema-type-mapping`               | Map a named schema in components/schemas to a Kotlin type. Use SchemaName=KotlinFqcn. Fabrikt generates no class for the schema and uses the Kotlin type wherever the schema is referenced. Optionally add ;kotlinx=SerializerFqcn for kotlinx.serialization. Takes precedence over --custom-type-mapping. |
+|   `--schema-type-mapping`               | Map a named schema in components/schemas that Fabrikt generates no class for, such as a string id, to a Kotlin type. Use SchemaName=KotlinFqcn. Fabrikt uses the Kotlin type wherever the schema is referenced. Optionally add ;kotlinx=SerializerFqcn for kotlinx.serialization. Takes precedence over --custom-type-mapping. Generated clients send the type's toString() as a path, query or header value. A server needs a converter from String. |
 |   `--serialization-library`             | Specify which serialization library to use for annotations in generated model classes. Default: JACKSON_3 |
 |                                         | CHOOSE ONE OF: |
 |                                         |   `JACKSON` - Use Jackson 2 for serialization and deserialization |

@@ -75,25 +75,15 @@ components:
     MerchantId:
       type: string
       format: uuid
-    Merchant:
-      type: object
-      required:
-        - id
-      properties:
-        id:
-          $ref: '#/components/schemas/MerchantId'
     MerchantOrders:
       type: object
       required:
         - merchant_id
-        - merchant
         - partner_ids
         - partner_ids_by_region
       properties:
         merchant_id:
           $ref: '#/components/schemas/MerchantId'
-        merchant:
-          $ref: '#/components/schemas/Merchant'
         partner_ids:
           type: array
           items:
