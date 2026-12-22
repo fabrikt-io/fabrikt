@@ -379,6 +379,25 @@ object PropertyUtils {
         classSettings: ClassSettings,
     ) {
         if (!info.isNullable(classSettings)) maybeAddAnnotation(validationAnnotations.nonNullAnnotation)
+        if (info.typeInfo.supportsConstraintAnnotations) addConstraintAnnotations(info, validationAnnotations)
+
+        when (val typeInfo = info.typeInfo) {
+            // Container element @Valid is emitted as a type-argument annotation in
+            // ModelGenerator.toModelType, not as a @get:Valid on the container.
+            is KotlinTypeInfo.Map, is KotlinTypeInfo.Array -> Unit
+
+            else -> {
+                if (typeInfo.isComplexType && !classSettings.inheritsCascadedValidation(info)) {
+                    maybeAddAnnotation(validationAnnotations.fieldValid())
+                }
+            }
+        }
+    }
+
+    private fun PropertySpec.Builder.addConstraintAnnotations(
+        info: PropertyInfo,
+        validationAnnotations: ValidationAnnotations,
+    ) {
         when (info) {
             is PropertyInfo.Field -> {
                 if (info.typeInfo == KotlinTypeInfo.Text) {
@@ -407,18 +426,6 @@ object PropertyUtils {
                 maybeAddSizeRestriction(validationAnnotations, info.schema.minProperties, info.schema.maxProperties)
 
             else -> {}
-        }
-
-        when (val typeInfo = info.typeInfo) {
-            // Container element @Valid is emitted as a type-argument annotation in
-            // ModelGenerator.toModelType, not as a @get:Valid on the container.
-            is KotlinTypeInfo.Map, is KotlinTypeInfo.Array -> Unit
-
-            else -> {
-                if (typeInfo.isComplexType && !classSettings.inheritsCascadedValidation(info)) {
-                    maybeAddAnnotation(validationAnnotations.fieldValid())
-                }
-            }
         }
     }
 

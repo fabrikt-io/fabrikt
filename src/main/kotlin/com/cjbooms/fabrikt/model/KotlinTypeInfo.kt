@@ -93,6 +93,7 @@ sealed class KotlinTypeInfo(
         val className: ClassName,
         val kotlinxSerializer: ClassName?,
         val isObject: kotlin.Boolean,
+        val enforcesSchemaConstraints: kotlin.Boolean = false,
     ) : KotlinTypeInfo(Any::class)
 
     data class Object(
@@ -138,6 +139,10 @@ sealed class KotlinTypeInfo(
                 is Custom -> isObject
                 else -> false
             }
+
+    /** Bean Validation rejects a constraint on a type that has no validator for it, even when the value is valid. */
+    val supportsConstraintAnnotations: kotlin.Boolean
+        get() = !(this is Custom && enforcesSchemaConstraints)
 
     val isContainer: kotlin.Boolean
         get() = this is Array || this is Map
@@ -403,7 +408,12 @@ sealed class KotlinTypeInfo(
                 )
                 return null
             }
-            return Custom(mapping.kotlinType, mapping.kotlinxSerializer, schema.type == OasType.Object.type)
+            return Custom(
+                mapping.kotlinType,
+                mapping.kotlinxSerializer,
+                isObject = schema.type == OasType.Object.type,
+                enforcesSchemaConstraints = true,
+            )
         }
 
         // Matches a $ref directly into a component's property (e.g. Product/properties/state).

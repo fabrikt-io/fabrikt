@@ -176,6 +176,7 @@ class OkHttpClientGeneratorTest {
             schemaTypeMappings =
                 listOf(
                     SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                    SchemaTypeMapping.parse("Quantity=examples.customObjectMapping.Quantity"),
                 ),
         )
         val packages = Packages("examples.customObjectMapping")

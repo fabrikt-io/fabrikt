@@ -426,6 +426,9 @@ class ModelGeneratorTest {
                 schemaTypeMappings =
                     listOf(
                         SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                        SchemaTypeMapping.parse("Quantity=examples.customObjectMapping.Quantity"),
+                        SchemaTypeMapping.parse("Sku=examples.customObjectMapping.Sku"),
+                        SchemaTypeMapping.parse("Labels=examples.customObjectMapping.Labels"),
                     ),
             )
         }

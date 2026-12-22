@@ -103,6 +103,7 @@ class SpringControllerGeneratorTest {
                 schemaTypeMappings =
                     listOf(
                         SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                        SchemaTypeMapping.parse("Quantity=examples.customObjectMapping.Quantity"),
                     ),
             )
         }

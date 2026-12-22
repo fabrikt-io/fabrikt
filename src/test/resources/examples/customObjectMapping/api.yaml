@@ -40,6 +40,18 @@ paths:
           required: false
           schema:
             $ref: '#/components/schemas/MerchantId'
+        - name: X-Min-Quantity
+          in: header
+          required: false
+          schema:
+            $ref: '#/components/schemas/Quantity'
+        - name: X-Max-Results
+          in: header
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
       responses:
         '200':
           description: OK
@@ -92,3 +104,47 @@ components:
           type: object
           additionalProperties:
             $ref: '#/components/schemas/MerchantId'
+    Quantity:
+      type: integer
+      minimum: 1
+      maximum: 100
+    Sku:
+      type: string
+      minLength: 3
+      maxLength: 12
+      pattern: '^[A-Z0-9-]+$'
+    Labels:
+      type: object
+      maxProperties: 2
+      additionalProperties:
+        type: string
+    OrderLine:
+      type: object
+      required:
+        - quantity
+        - unmapped_quantity
+        - sku
+        - labels
+        - substitute_skus
+        - quantity_by_warehouse
+      properties:
+        quantity:
+          $ref: '#/components/schemas/Quantity'
+        unmapped_quantity:
+          type: integer
+          minimum: 1
+          maximum: 100
+        sku:
+          $ref: '#/components/schemas/Sku'
+        labels:
+          $ref: '#/components/schemas/Labels'
+        substitute_skus:
+          type: array
+          maxItems: 2
+          items:
+            $ref: '#/components/schemas/Sku'
+        quantity_by_warehouse:
+          type: object
+          maxProperties: 2
+          additionalProperties:
+            $ref: '#/components/schemas/Quantity'

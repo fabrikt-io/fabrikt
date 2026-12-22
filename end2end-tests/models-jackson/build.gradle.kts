@@ -163,6 +163,18 @@ tasks {
         )
     )
 
+    val generateSchemaTypeMappingCodeTask = createGenerateCodeTask(
+        "generateSchemaTypeMappingCode",
+        "${rootProject.projectDir}/src/test/resources/examples/customObjectMapping/api.yaml",
+        "com.example.schematypemapping",
+        listOf(
+            "--validation-library", "jakarta_validation",
+            "--schema-type-mapping", "Quantity=com.example.schematypemapping.Quantity",
+            "--schema-type-mapping", "Sku=com.example.schematypemapping.Sku",
+            "--schema-type-mapping", "Labels=com.example.schematypemapping.Labels"
+        )
+    )
+
     val generateRedundantHierarchyUnionCodeTask = createGenerateCodeTask(
         "generateRedundantHierarchyUnionCode",
         "${rootProject.projectDir}/src/test/resources/examples/redundantHierarchyUnion/api.yaml",
@@ -218,6 +230,7 @@ tasks {
         dependsOn(generateValidationCodeTask)
         dependsOn(generateValidationStringOverrideCodeTask)
         dependsOn(generateValidationCustomTypeCodeTask)
+        dependsOn(generateSchemaTypeMappingCodeTask)
         dependsOn(generateRedundantHierarchyUnionCodeTask)
         dependsOn(generateRedundantHierarchyUnionContractsCodeTask)
         dependsOn(generateRedundantHierarchyUnionImplicitCodeTask)

@@ -80,8 +80,10 @@ abstract class AnnotationBasedControllerInterfaceGenerator(
     }
 
     fun ParameterSpec.Builder.addValidationAnnotations(parameter: RequestParameter): ParameterSpec.Builder {
-        if (parameter.minimum != null) this.maybeAddAnnotation(validationAnnotations.min(parameter.minimum.toLong()))
-        if (parameter.maximum != null) this.maybeAddAnnotation(validationAnnotations.max(parameter.maximum.toLong()))
+        if (parameter.typeInfo.supportsConstraintAnnotations) {
+            if (parameter.minimum != null) this.maybeAddAnnotation(validationAnnotations.min(parameter.minimum.toLong()))
+            if (parameter.maximum != null) this.maybeAddAnnotation(validationAnnotations.max(parameter.maximum.toLong()))
+        }
         if (parameter.typeInfo == KotlinTypeInfo.Text && parameter.format == "email") {
             this.maybeAddAnnotation(validationAnnotations.email())
         }
