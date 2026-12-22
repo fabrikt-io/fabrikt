@@ -370,6 +370,9 @@ Usage: <main class> [options]
 |                                         |   `DATE_AS_STRING` - Ignore string format `date` and use `String` as the type |
 |                                         |   `DATE_AS_LOCALDATE` - Use `java.time.LocalDate` as the date type. Default for Jackson |
 |                                         |   `DATE_AS_KOTLINXLOCALDATE` - Use `kotlinx.datetime.LocalDate` as the date type. Default for kotlinx.serialization |
+|                                         |   `TIME_AS_STRING` - Use `String` for the `time` format. Default |
+|                                         |   `TIME_AS_OFFSETTIME` - Use `java.time.OffsetTime` for the `time` format and preserve the UTC offset |
+|                                         |   `TIME_AS_LOCALTIME` - Use `java.time.LocalTime` for offset-free times. The type discards any offset information |
 |                                         |   `DATETIME_AS_STRING` - Ignore string format `date-time` and use `String` as the type |
 |                                         |   `BYTEARRAY_AS_INPUTSTREAM` - Use `InputStream` as ByteArray type. Defaults to `ByteArray` |
 |                                         |   `ANY_AS_JSONELEMENT` - Use `kotlinx.serialization.json.JsonElement` for untyped (any) schemas and `JsonObject` for untyped objects. Requires the KOTLINX_SERIALIZATION serialization library. Default for kotlinx.serialization |

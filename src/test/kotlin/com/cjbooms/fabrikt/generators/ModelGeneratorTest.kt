@@ -483,6 +483,20 @@ class ModelGeneratorTest {
     }
 
     @ParameterizedTest
+    @EnumSource(value = CodeGenTypeOverride::class, names = ["TIME_AS_STRING", "TIME_AS_OFFSETTIME", "TIME_AS_LOCALTIME"])
+    fun `time overrides retain string defaults and generate typed time defaults`(typeOverride: CodeGenTypeOverride) {
+        MutableSettings.updateSettings(
+            genTypes = setOf(CodeGenerationType.HTTP_MODELS),
+            typeOverrides = setOf(typeOverride),
+            customTypeMappings = listOf(CustomTypeMapping.parse("string:foo-id=examples.stringConstraints.FooId")),
+        )
+        val modelPath = "/examples/stringConstraints/models/"
+        val expectedPath =
+            if (typeOverride == CodeGenTypeOverride.TIME_AS_STRING) modelPath else "$modelPath${typeOverride.name.lowercase()}/"
+        assertModelsMatchFixture("examples.stringConstraints", "/examples/stringConstraints/api.yaml", expectedPath)
+    }
+
+    @ParameterizedTest
     @EnumSource(value = ModelCodeGenOptionType::class, names = ["EXCLUDE_READ_ONLY", "EXCLUDE_WRITE_ONLY"])
     fun `shared composition contracts are projected onto request and response models`(projection: ModelCodeGenOptionType) {
         MutableSettings.addOption(ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS)

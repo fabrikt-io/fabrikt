@@ -7,6 +7,9 @@ import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.TypeName
 import java.math.BigDecimal
 import java.net.URI
+import java.time.LocalTime
+import java.time.OffsetTime
+import java.time.format.DateTimeFormatter
 import java.util.Base64
 import java.util.logging.Logger
 
@@ -51,6 +54,18 @@ sealed class OasDefault {
         override fun getDefault(): CodeBlock = CodeBlock.of("%T(\"$strValue\")", URI::class)
     }
 
+    data class TimeValue(
+        val value: String,
+        val typeInfo: KotlinTypeInfo,
+    ) : OasDefault() {
+        override fun getDefault(): CodeBlock =
+            if (typeInfo == KotlinTypeInfo.LocalTime) {
+                CodeBlock.of("%T.parse(%S, %T.ISO_TIME)", LocalTime::class, value, DateTimeFormatter::class)
+            } else {
+                CodeBlock.of("%T.parse(%S)", OffsetTime::class, value)
+            }
+    }
+
     data class ByteValue(
         val base64String: String,
     ) : OasDefault() {
@@ -91,6 +106,8 @@ sealed class OasDefault {
             when (typeInfo) {
                 is KotlinTypeInfo.Enum -> value is String && value in typeInfo.entries
                 KotlinTypeInfo.Text, KotlinTypeInfo.Uri, KotlinTypeInfo.ByteArray -> value is String
+                KotlinTypeInfo.LocalTime -> value is String && runCatching { LocalTime.parse(value, DateTimeFormatter.ISO_TIME) }.isSuccess
+                KotlinTypeInfo.OffsetTime -> value is String && runCatching { OffsetTime.parse(value) }.isSuccess
                 KotlinTypeInfo.Boolean -> value is Boolean
                 KotlinTypeInfo.Integer -> value is Int
                 KotlinTypeInfo.BigInt -> value is Int || value is Long
@@ -125,6 +142,7 @@ sealed class OasDefault {
 
                         is KotlinTypeInfo.Text -> OasDefault.StringValue(default)
                         is KotlinTypeInfo.Uri -> OasDefault.UriValue(default)
+                        KotlinTypeInfo.LocalTime, KotlinTypeInfo.OffsetTime -> OasDefault.TimeValue(default, typeInfo)
                         is KotlinTypeInfo.ByteArray -> OasDefault.ByteValue(default)
                         else -> null
                     }

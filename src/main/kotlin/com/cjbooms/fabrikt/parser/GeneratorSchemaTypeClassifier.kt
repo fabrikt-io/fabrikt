@@ -115,6 +115,7 @@ internal class GeneratorSchemaTypeClassifier private constructor(
             metadata.enumValues.isNotEmpty() -> OasType.Enum
             metadata.format.equals("date", ignoreCase = true) -> OasType.Date
             metadata.format.equals("date-time", ignoreCase = true) -> OasType.DateTime
+            metadata.format.equals("time", ignoreCase = true) -> OasType.Time
             metadata.format.equals("uuid", ignoreCase = true) -> OasType.Uuid
             metadata.format.equals("uri", ignoreCase = true) -> OasType.Uri
             metadata.format.equals("byte", ignoreCase = true) -> OasType.Base64String

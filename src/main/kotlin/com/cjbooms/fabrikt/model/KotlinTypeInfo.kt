@@ -57,6 +57,10 @@ sealed class KotlinTypeInfo(
 
     object LocalDateTime : KotlinTypeInfo(java.time.LocalDateTime::class)
 
+    object OffsetTime : KotlinTypeInfo(java.time.OffsetTime::class)
+
+    object LocalTime : KotlinTypeInfo(java.time.LocalTime::class)
+
     object Double : KotlinTypeInfo(kotlin.Double::class)
 
     object Float : KotlinTypeInfo(kotlin.Float::class)
@@ -261,6 +265,14 @@ sealed class KotlinTypeInfo(
                         DateTime
                     }
                 }
+
+                OasType.Time ->
+                    when {
+                        CodeGenTypeOverride.TIME_AS_STRING in MutableSettings.typeOverrides -> Text
+                        CodeGenTypeOverride.TIME_AS_OFFSETTIME in MutableSettings.typeOverrides -> OffsetTime
+                        CodeGenTypeOverride.TIME_AS_LOCALTIME in MutableSettings.typeOverrides -> LocalTime
+                        else -> Text
+                    }
 
                 OasType.Text -> Text
                 OasType.Enum ->

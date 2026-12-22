@@ -350,6 +350,8 @@ class SpringControllerInterfaceGenerator(
                 this.addAnnotation(SpringAnnotations.dateTimeFormat(SpringImports.DateTimeFormat.ISO_DATE))
             } else if (parameter.typeInfo is KotlinTypeInfo.DateTime) {
                 this.addAnnotation(SpringAnnotations.dateTimeFormat(SpringImports.DateTimeFormat.ISO_DATE_TIME))
+            } else if (parameter.typeInfo is KotlinTypeInfo.LocalTime || parameter.typeInfo is KotlinTypeInfo.OffsetTime) {
+                this.addAnnotation(SpringAnnotations.dateTimeFormat(SpringImports.DateTimeFormat.ISO_TIME))
             }
 
             this.addAnnotation(it.build())

@@ -56,6 +56,7 @@ object SpringImports {
         val ISO_DATE = "${DATE_TIME_FORMAT.simpleName}.ISO.DATE"
 
         val ISO_DATE_TIME = "${DATE_TIME_FORMAT.simpleName}.ISO.DATE_TIME"
+        val ISO_TIME = "${DATE_TIME_FORMAT.simpleName}.ISO.TIME"
     }
 
     object Static {
