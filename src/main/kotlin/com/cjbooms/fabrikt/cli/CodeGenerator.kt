@@ -10,6 +10,7 @@ import com.cjbooms.fabrikt.generators.client.ApiSecurityGenerator
 import com.cjbooms.fabrikt.generators.client.OkHttpClientGenerator
 import com.cjbooms.fabrikt.generators.client.OpenFeignInterfaceGenerator
 import com.cjbooms.fabrikt.generators.client.SpringHttpInterfaceGenerator
+import com.cjbooms.fabrikt.generators.client.generateAggregateClient
 import com.cjbooms.fabrikt.generators.controller.KtorClientGenerator
 import com.cjbooms.fabrikt.generators.controller.KtorControllerInterfaceGenerator
 import com.cjbooms.fabrikt.generators.controller.MicronautControllerInterfaceGenerator
@@ -22,6 +23,7 @@ import com.cjbooms.fabrikt.model.Models
 import com.cjbooms.fabrikt.model.ResourceFile
 import com.cjbooms.fabrikt.model.ResourceSourceSet
 import com.cjbooms.fabrikt.model.SourceApi
+import com.cjbooms.fabrikt.model.toFileSpec
 import com.squareup.kotlinpoet.FileSpec
 import java.nio.file.Path
 
@@ -63,7 +65,15 @@ class CodeGenerator(
                 ClientCodeGenTargetType.KTOR -> KtorClientGenerator(packages, sourceApi, srcPath)
             }
         val options = MutableSettings.clientOptions
-        val clientFiles = clientGenerator.generate(options).files
+        val clients = clientGenerator.generate(options)
+        val aggregateFiles =
+            if (ClientCodeGenOptionType.AGGREGATE_CLIENT in options) {
+                listOfNotNull(
+                    generateAggregateClient(packages, clients.clients, sourceApi.openApi3.title, MutableSettings.aggregateClientName),
+                ).toFileSpec()
+            } else {
+                emptyList()
+            }
         val securityFiles =
             if (ClientCodeGenOptionType.OPENAPI_SECURITY in options) {
                 listOf(ApiSecurityGenerator(packages, sourceApi).generate())
@@ -71,7 +81,7 @@ class CodeGenerator(
                 emptyList()
             }
         val libFiles = clientGenerator.generateLibrary(options)
-        return sourceSet(clientFiles + securityFiles).plus(libFiles).plus(sourceSet(models.files))
+        return sourceSet(clients.files + aggregateFiles + securityFiles).plus(libFiles).plus(sourceSet(models.files))
     }
 
     private fun generateQuarkusReflectionResource(): Collection<GeneratedFile> = resourceSet(resources(models()))

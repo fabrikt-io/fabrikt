@@ -184,6 +184,12 @@ class CodeGenArgs {
     var clientOptions: Set<ClientCodeGenOptionType> = emptySet()
 
     @Parameter(
+        names = ["--aggregate-client-name"],
+        description = "Set the class name for AGGREGATE_CLIENT. The default comes from info.title with the Client suffix.",
+    )
+    var aggregateClientName: String? = null
+
+    @Parameter(
         names = ["--http-client-target"],
         description = "Optionally select the target client that you want to be generated. Defaults to OK_HTTP",
         converter = ClientCodeGenTargetConverter::class,

@@ -20,6 +20,7 @@ fun generateCodeSynchronized(
         modelAdditionalAnnotations = generationSettings.modelAdditionalAnnotations,
         modelSuffix = generationSettings.modelSuffix,
         clientOptions = generationSettings.clientOptions,
+        aggregateClientName = generationSettings.aggregateClientName,
         clientTarget = generationSettings.clientTarget,
         openfeignClientName = generationSettings.openfeignClientName,
         typeOverrides = generationSettings.typeOverrides,

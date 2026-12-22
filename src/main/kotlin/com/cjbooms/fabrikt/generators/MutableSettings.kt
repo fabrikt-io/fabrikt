@@ -42,6 +42,9 @@ object MutableSettings {
         private set
     var clientTarget: ClientCodeGenTargetType = ClientCodeGenTargetType.default
         private set
+    var aggregateClientName: String? = null
+        private set
+
     var openfeignClientName: String = ClientCodeGenOptionType.DEFAULT_OPEN_FEIGN_CLIENT_NAME
         private set
     var typeOverrides: Set<CodeGenTypeOverride> = mutableSetOf()
@@ -112,6 +115,7 @@ object MutableSettings {
         operationIdTransform: Pair<Regex, String>? = null,
         generationMetadata: GenerationMetadata = GenerationMetadata(),
         visibility: GeneratedVisibility = GeneratedVisibility.PUBLIC,
+        aggregateClientName: String? = null,
     ) {
         this.generationMetadata = generationMetadata
         this.visibility = visibility
@@ -122,6 +126,7 @@ object MutableSettings {
         this.modelAdditionalAnnotations = modelAdditionalAnnotations
         this.modelSuffix = modelSuffix
         this.clientOptions = clientOptions
+        this.aggregateClientName = aggregateClientName
         this.clientTarget = clientTarget
         this.openfeignClientName = openfeignClientName
         this.typeOverrides = typeOverrides
