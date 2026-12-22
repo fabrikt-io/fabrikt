@@ -109,8 +109,9 @@ Each entry links to the fixture directory and lists its input specification, gen
 
 | Directory | Spec Input | Key Generated Output | Description |
 |---|---|---|---|
-| [`authentication`](../src/test/resources/examples/authentication) | `api.yaml` | `controllers/` | Generates controller interfaces accepting security principal parameters. |
+| [`authentication`](../src/test/resources/examples/authentication) | `api.yaml` | `controllers/`, `ktor_operation_metadata_on/`, `ktor_wrap_route_on/` | Generates controller interfaces accepting security principal parameters and Ktor metadata/route-wrapping variants. |
 | [`httpStatusCodeRangeDefinition`](../src/test/resources/examples/httpStatusCodeRangeDefinition) | `api.yaml` | `controllers/` | Maps HTTP status code ranges (e.g. `2XX`, `4XX`) to controller responses. |
+| [`ktorOperationMetadata`](../src/test/resources/examples/ktorOperationMetadata) | `api.yaml` | `ktor_operation_metadata_on/`, `ktor_wrap_route_on/` | Disambiguates Ktor `OperationMetadata` property names on overloaded controller operations. |
 | [`multiMediaType`](../src/test/resources/examples/multiMediaType) | `api.yaml` | `controllers/` | Generates controller endpoints handling multiple request and response media types. |
 | [`multipleRequestMediaTypes`](../src/test/resources/examples/multipleRequestMediaTypes) | `api.yaml` | `controllers/` | Emits separate or overloaded controller methods for multiple request content types. |
 | [`pathLevelParameters`](../src/test/resources/examples/pathLevelParameters) | `api.yaml` | `controllers/` | Inherits and resolves shared path-level parameters into controller operations. |

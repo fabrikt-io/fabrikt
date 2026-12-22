@@ -210,7 +210,20 @@ enum class ControllerCodeGenOptionType(
     WEBFLUX_FILE_PARTS("Use `FilePart` for binary multipart uploads in Spring WebFlux controllers. Defaults to `MultipartFile`"),
     RESPONSE_MEDIA_TYPE_VERSIONS(
         "This option emits one abstract method per API version for an operation whose success responses are versioned variants of a single media type (keys carrying a `version` parameter), each with a narrow `produces` and `@RequestMapping(version = \"...\")` (works only with Spring Controller generator)",
-    ), ;
+    ),
+    KTOR_OPERATION_METADATA_ON(
+        "Emits OperationMetadata, OperationMetadataKey, ApplicationCall.operationMetadata, and attaches per-operation metadata to Ktor Route.attributes (works only with Ktor Controller generator)",
+    ),
+    KTOR_OPERATION_METADATA_OFF(
+        "Disables Ktor operation metadata generation. Default; takes precedence over KTOR_OPERATION_METADATA_ON (works only with Ktor Controller generator)",
+    ),
+    KTOR_WRAP_ROUTE_ON(
+        "Adds a wrapRoute parameter to generated Ktor *Routes functions to wrap each route with custom logic such as authentication or plugins; implies KTOR_OPERATION_METADATA_ON (works only with Ktor Controller generator)",
+    ),
+    KTOR_WRAP_ROUTE_OFF(
+        "Disables the wrapRoute parameter on generated Ktor *Routes functions. Default; takes precedence over KTOR_WRAP_ROUTE_ON (works only with Ktor Controller generator)",
+    ),
+    ;
 
     override fun toString() = "`${super.toString()}` - $description"
 

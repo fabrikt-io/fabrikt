@@ -117,6 +117,7 @@ class CodeGenerator(
                 FileSpec
                     .builder(it.className)
                     .addType(it.spec)
+                    .apply { it.properties.forEach(::addProperty) }
                     .build()
             }
 

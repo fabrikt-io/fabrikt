@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Ktor Operation Metadata Example
+  version: 1.0.0
+security:
+  - bearerAuth: [read:pets]
+paths:
+  /pets:
+    get:
+      tags:
+        - pets
+      summary: List pets
+      x-rate-limit: 100
+      responses:
+        '200':
+          description: OK
+  /pets/search:
+    get:
+      tags:
+        - pets
+      summary: Search pets
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
