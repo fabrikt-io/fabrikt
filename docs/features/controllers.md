@@ -23,10 +23,10 @@ The `wrapRoute` parameter defaults to a no-op, so forgetting to pass `wrapRoute`
 
 ```kotlin
 val enforceSecurityPlugin = createRouteScopedPlugin("EnforceSecurity") {
-    onCall { call ->
-        val metadata = call.operationMetadata ?: return@onCall
+    on(AuthenticationChecked) { call ->
+        val metadata = call.operationMetadata ?: return@on
         val authRequired = metadata.security.isNotEmpty() && metadata.security.none { it.isEmpty() }
-        if (authRequired && call.principal<Principal>() == null) {
+        if (authRequired && call.authentication.principal<Any>() == null) {
             call.respond(HttpStatusCode.Unauthorized)
         }
     }

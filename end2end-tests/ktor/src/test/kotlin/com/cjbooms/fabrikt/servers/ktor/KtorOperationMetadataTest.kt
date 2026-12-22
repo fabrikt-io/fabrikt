@@ -27,8 +27,10 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.createRouteScopedPlugin
 import io.ktor.server.auth.Authentication
+import io.ktor.server.auth.AuthenticationChecked
 import io.ktor.server.auth.UserIdPrincipal
 import io.ktor.server.auth.authenticate
+import io.ktor.server.auth.authentication
 import io.ktor.server.auth.basic
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
@@ -164,6 +166,43 @@ class KtorOperationMetadataTest {
             ),
             captured,
         )
+    }
+
+    @Test
+    fun `root guard plugin from the docs rejects anonymous calls and allows authenticated ones`() {
+        val enforceSecurityPlugin =
+            createRouteScopedPlugin("EnforceSecurity") {
+                on(AuthenticationChecked) { call ->
+                    val metadata = call.operationMetadata ?: return@on
+                    val authRequired = metadata.security.isNotEmpty() && metadata.security.none { it.isEmpty() }
+                    if (authRequired && call.authentication.principal<Any>() == null) {
+                        call.respond(HttpStatusCode.Unauthorized)
+                    }
+                }
+            }
+
+        testApplication {
+            configureAuth()
+            routing {
+                install(enforceSecurityPlugin)
+                authenticate("basicAuth", optional = true) {
+                    defaultRoutes(
+                        object : DefaultController {
+                            override suspend fun testPath(
+                                testString: String,
+                                call: ApplicationCall,
+                            ) = call.respond(HttpStatusCode.OK)
+                        },
+                    )
+                }
+            }
+
+            assertEquals(HttpStatusCode.Unauthorized, client.get("/default?testString=a").status)
+            assertEquals(
+                HttpStatusCode.OK,
+                client.get("/default?testString=a") { header("Authorization", "Basic dGVzdDp0ZXN0") }.status,
+            )
+        }
     }
 
     @Test
