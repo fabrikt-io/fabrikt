@@ -1,5 +1,9 @@
 package com.cjbooms.fabrikt.models.jackson
 
+import com.example.schematypemapping.Labels
+import com.example.schematypemapping.Quantity
+import com.example.schematypemapping.Sku
+import com.example.schematypemapping.models.OrderLine
 import com.example.validation.models.AllOfEnumValue
 import com.example.validation.models.AnyOfEnumValue
 import com.example.validation.models.ConstrainedEnum
@@ -24,6 +28,7 @@ import com.example.validation.models.UuidValue
 import com.example.validation.models.ValueValue
 import com.example.validationcustomtypes.models.CustomTypeValue
 import com.example.validationcustomtypes.models.MappedObjectValue
+import com.fasterxml.jackson.databind.exc.ValueInstantiationException
 import jakarta.validation.Validation
 import jakarta.validation.ValidatorFactory
 import jakarta.validation.constraints.DecimalMax
@@ -32,6 +37,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.hibernate.validator.messageinterpolation.ParameterMessageInterpolator
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.BeforeAll
@@ -222,6 +228,40 @@ class ModelValidationTest {
         assertViolation(
             model = MappedObjectValue(value = MappedObject(value = "ab"), values = listOf(MappedObject(value = "a"))),
             propertyPath = "values[0].value",
+            constraint = Size::class,
+        )
+    }
+
+    @Test
+    fun `mapped schema types with constraints validate without exceptions`() {
+        assertThat(factory.validator.validate(orderLine())).isEmpty()
+    }
+
+    @Test
+    fun `mapped numeric type enforces the schema bound itself`() {
+        val mapper = Helpers.mapper()
+        val valid = mapper.writeValueAsString(orderLine())
+
+        assertThat(mapper.readValue(valid, OrderLine::class.java)).isEqualTo(orderLine())
+        assertThatThrownBy { mapper.readValue(valid.replace("\"quantity\":5", "\"quantity\":101"), OrderLine::class.java) }
+            .isInstanceOf(ValueInstantiationException::class.java)
+            .hasMessageContaining("quantity must be between 1 and 100")
+    }
+
+    @Test
+    fun `unmapped numeric property keeps its bound next to mapped types`() {
+        assertViolation(
+            model = orderLine().copy(unmappedQuantity = 101),
+            propertyPath = "unmappedQuantity",
+            constraint = DecimalMax::class,
+        )
+    }
+
+    @Test
+    fun `list of mapped schema type enforces maximum size`() {
+        assertViolation(
+            model = orderLine().copy(substituteSkus = listOf(Sku("ABC-2"), Sku("ABC-3"), Sku("ABC-4"))),
+            propertyPath = "substituteSkus",
             constraint = Size::class,
         )
     }
@@ -513,6 +553,16 @@ class ModelValidationTest {
 
         assertThat(warnings).anyMatch { it.contains("HV000271") }
     }
+
+    private fun orderLine() =
+        OrderLine(
+            quantity = Quantity(5),
+            unmappedQuantity = 5,
+            sku = Sku("ABC-1"),
+            labels = Labels(mapOf("color" to "red")),
+            substituteSkus = listOf(Sku("ABC-2")),
+            quantityByWarehouse = mapOf("east" to Quantity(5)),
+        )
 
     private fun freshValidator(): ValidatorFactory =
         Validation.byDefaultProvider().configure()

@@ -14,6 +14,7 @@ import com.cjbooms.fabrikt.cli.InstantLibrary
 import com.cjbooms.fabrikt.cli.JacksonNullabilityMode
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
 import com.cjbooms.fabrikt.cli.OutputOptionType
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.cli.SerializationLibrary
 import com.cjbooms.fabrikt.cli.ValidationLibrary
 import com.cjbooms.fabrikt.model.GenerationMetadata
@@ -46,6 +47,8 @@ object MutableSettings {
     var typeOverrides: Set<CodeGenTypeOverride> = mutableSetOf()
         private set
     var customTypeMappings: List<CustomTypeMapping> = emptyList()
+        private set
+    var schemaTypeMappings: List<SchemaTypeMapping> = emptyList()
         private set
     var validationLibrary: ValidationLibrary = ValidationLibrary.default
         private set
@@ -98,6 +101,7 @@ object MutableSettings {
         openfeignClientName: String = ClientCodeGenOptionType.DEFAULT_OPEN_FEIGN_CLIENT_NAME,
         typeOverrides: Set<CodeGenTypeOverride> = emptySet(),
         customTypeMappings: List<CustomTypeMapping> = emptyList(),
+        schemaTypeMappings: List<SchemaTypeMapping> = emptyList(),
         validationLibrary: ValidationLibrary = ValidationLibrary.default,
         externalRefResolutionMode: ExternalReferencesResolutionMode = ExternalReferencesResolutionMode.default,
         serializationLibrary: SerializationLibrary = SerializationLibrary.default,
@@ -123,6 +127,7 @@ object MutableSettings {
         this.typeOverrides = typeOverrides
         warnOnConflictingTypeOverrides()
         this.customTypeMappings = customTypeMappings
+        this.schemaTypeMappings = schemaTypeMappings
         this.validationLibrary = validationLibrary
         this.externalRefResolutionMode = externalRefResolutionMode
         this.serializationLibrary = serializationLibrary

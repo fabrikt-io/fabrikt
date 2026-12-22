@@ -3,6 +3,7 @@ package lib
 import com.cjbooms.fabrikt.cli.CodeGenerator
 import com.cjbooms.fabrikt.cli.CustomTypeMapping
 import com.cjbooms.fabrikt.cli.OperationIdTransform
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.MutableSettings
 import com.cjbooms.fabrikt.model.Destinations
@@ -23,6 +24,7 @@ fun generateCodeSynchronized(
         openfeignClientName = generationSettings.openfeignClientName,
         typeOverrides = generationSettings.typeOverrides,
         customTypeMappings = generationSettings.parseCustomTypeMappings(),
+        schemaTypeMappings = generationSettings.parseSchemaTypeMappings(),
         validationLibrary = generationSettings.validationLibrary,
         externalRefResolutionMode = generationSettings.externalRefResolutionMode,
         serializationLibrary = generationSettings.serializationLibrary,
@@ -48,3 +50,7 @@ private fun GenerationSettings.parseOperationIdTransform(): Pair<Regex, String>?
 /** Same parser as `--custom-type-mapping`, so the playground accepts exactly the CLI syntax. */
 private fun GenerationSettings.parseCustomTypeMappings(): List<CustomTypeMapping> =
     customTypeMappings.map { CustomTypeMapping.parse(it) }
+
+/** Same parser as `--schema-type-mapping`, so the playground accepts exactly the CLI syntax. */
+private fun GenerationSettings.parseSchemaTypeMappings(): List<SchemaTypeMapping> =
+    schemaTypeMappings.map { SchemaTypeMapping.parse(it) }

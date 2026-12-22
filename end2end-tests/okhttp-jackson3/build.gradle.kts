@@ -11,6 +11,7 @@ val compositionRefinementsGenerationDir = "$buildDir/generated-composition-refin
 val compositionRequestProjectionGenerationDir = "$buildDir/generated-composition-requestprojection"
 val compositionResponseProjectionGenerationDir = "$buildDir/generated-composition-responseprojection"
 val securityGenerationDir = "$buildDir/generated-security"
+val schemaTypeMappingGenerationDir = "$buildDir/generated-schema-type-mapping"
 val apiFile = "${rootProject.projectDir}/src/test/resources/examples/okHttpClient/api.yaml"
 val nullableApiFile = "${rootProject.projectDir}/src/test/resources/examples/customExtensions/api.yaml"
 val securityApiFile = "${rootProject.projectDir}/src/test/resources/examples/apiSecurity/api.yaml"
@@ -27,6 +28,7 @@ sourceSets {
             "$compositionRequestProjectionGenerationDir/src/main/kotlin",
             "$compositionResponseProjectionGenerationDir/src/main/kotlin",
             "$securityGenerationDir/src/main/kotlin",
+            "$schemaTypeMappingGenerationDir/src/main/kotlin",
         )
     }
     test { java.srcDirs("$generationDir/src/test/kotlin") }
@@ -213,6 +215,23 @@ tasks {
         dependsOn(":shadowJar")
     }
 
+    val generateSchemaTypeMappingCode by creating(JavaExec::class) {
+        val spec = "${rootProject.projectDir}/src/test/resources/examples/customObjectMapping/api.yaml"
+        inputs.file(spec)
+        outputs.dir(schemaTypeMappingGenerationDir)
+        classpath = rootProject.files(fabriktCliJar)
+        mainClass.set("io.fabrikt.cli.CodeGen")
+        args = listOf(
+            "--output-directory", schemaTypeMappingGenerationDir,
+            "--base-package", "com.example.schematypemapping",
+            "--api-file", spec,
+            "--targets", "http_models,client",
+            "--serialization-library", "jackson_3",
+            "--schema-type-mapping", "MerchantId=com.example.schematypemapping.MerchantId",
+        )
+        dependsOn(":shadowJar")
+    }
+
     val generateNullableCode by creating(JavaExec::class) {
         inputs.files(nullableApiFile)
         outputs.dir(nullableGenerationDir)
@@ -256,6 +275,7 @@ tasks {
         dependsOn(singletonHierarchyTasks)
         dependsOn(generateNullableCode)
         dependsOn(generateSecurityCode)
+        dependsOn(generateSchemaTypeMappingCode)
         dependsOn(generateCompositionCode)
         dependsOn(generateCompositionUnionsCode)
         dependsOn(generateCompositionExternalCode)

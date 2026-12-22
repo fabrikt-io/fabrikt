@@ -34,6 +34,7 @@ object CodeGen {
             openfeignClientName = codeGenArgs.openfeignClientName,
             typeOverrides = codeGenArgs.typeOverrides,
             customTypeMappings = codeGenArgs.customTypeMappings,
+            schemaTypeMappings = codeGenArgs.schemaTypeMappings,
             validationLibrary = codeGenArgs.validationLibrary,
             externalRefResolutionMode = codeGenArgs.externalRefResolutionMode,
             serializationLibrary = codeGenArgs.serializationLibrary,

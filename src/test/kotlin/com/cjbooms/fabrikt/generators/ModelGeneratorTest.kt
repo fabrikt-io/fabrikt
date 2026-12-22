@@ -11,6 +11,7 @@ import com.cjbooms.fabrikt.cli.CustomTypeMapping
 import com.cjbooms.fabrikt.cli.JacksonNullabilityMode
 import com.cjbooms.fabrikt.cli.ModelCodeGenOptionType
 import com.cjbooms.fabrikt.cli.OutputOptionType
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.cli.SerializationLibrary
 import com.cjbooms.fabrikt.cli.ValidationLibrary
 import com.cjbooms.fabrikt.configurations.Packages
@@ -422,6 +423,13 @@ class ModelGeneratorTest {
             MutableSettings.updateSettings(
                 genTypes = setOf(CodeGenerationType.HTTP_MODELS),
                 customTypeMappings = listOf(CustomTypeMapping.parse("object:money=examples.customObjectMapping.Money")),
+                schemaTypeMappings =
+                    listOf(
+                        SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                        SchemaTypeMapping.parse("Quantity=examples.customObjectMapping.Quantity"),
+                        SchemaTypeMapping.parse("Sku=examples.customObjectMapping.Sku"),
+                        SchemaTypeMapping.parse("Labels=examples.customObjectMapping.Labels"),
+                    ),
             )
         }
         if (testCaseName == "sharedCompositionMappedContracts") {
@@ -435,6 +443,23 @@ class ModelGeneratorTest {
             "examples.${testCaseName.replace("/", ".")}",
             "/examples/$testCaseName/api.yaml",
             "/examples/$testCaseName/models/",
+        )
+    }
+
+    @Test
+    fun `schema type mappings leave schemas that generate a class unchanged`() {
+        MutableSettings.updateSettings(
+            genTypes = setOf(CodeGenerationType.HTTP_MODELS),
+            schemaTypeMappings =
+                listOf(
+                    SchemaTypeMapping.parse("State=com.example.State"),
+                    SchemaTypeMapping.parse("StateA=com.example.StateA"),
+                ),
+        )
+        assertModelsMatchFixture(
+            "examples.oneOfMarkerInterface",
+            "/examples/oneOfMarkerInterface/api.yaml",
+            "/examples/oneOfMarkerInterface/models/",
         )
     }
 

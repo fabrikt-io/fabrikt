@@ -22,4 +22,8 @@ public data class Content(
   @get:NotNull
   public val durations:
       Map<String, @Serializable(with = DurationAsIsoStringSerializer::class) Duration?>,
+  @Serializable(with = DurationAsIsoStringSerializer::class)
+  @SerialName("timeout")
+  @get:NotNull
+  public val timeout: Duration,
 )

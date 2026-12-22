@@ -5,6 +5,7 @@ import com.cjbooms.fabrikt.cli.CodeGenerationType
 import com.cjbooms.fabrikt.cli.ControllerCodeGenOptionType
 import com.cjbooms.fabrikt.cli.CustomTypeMapping
 import com.cjbooms.fabrikt.cli.OutputOptionType
+import com.cjbooms.fabrikt.cli.SchemaTypeMapping
 import com.cjbooms.fabrikt.cli.ValidationLibrary
 import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.controller.SpringControllerInterfaceGenerator
@@ -99,6 +100,11 @@ class SpringControllerGeneratorTest {
             MutableSettings.updateSettings(
                 genTypes = setOf(CodeGenerationType.CONTROLLERS),
                 customTypeMappings = listOf(CustomTypeMapping.parse("object:money=examples.customObjectMapping.Money")),
+                schemaTypeMappings =
+                    listOf(
+                        SchemaTypeMapping.parse("MerchantId=examples.customObjectMapping.MerchantId"),
+                        SchemaTypeMapping.parse("Quantity=examples.customObjectMapping.Quantity"),
+                    ),
             )
         }
 

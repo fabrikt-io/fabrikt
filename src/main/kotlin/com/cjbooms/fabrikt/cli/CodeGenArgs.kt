@@ -238,6 +238,18 @@ class CodeGenArgs {
     var customTypeMappings: List<CustomTypeMapping> = emptyList()
 
     @Parameter(
+        names = ["--schema-type-mapping"],
+        description =
+            "Map a named schema in components/schemas that Fabrikt generates no class for, such as a string id, to a Kotlin type. " +
+                "Use SchemaName=KotlinFqcn. Fabrikt uses the Kotlin type wherever the schema is referenced. " +
+                "Optionally add ;kotlinx=SerializerFqcn for kotlinx.serialization. Takes precedence over --custom-type-mapping. " +
+                "Generated clients send the type's toString() as a path, query or header value. A server needs a converter from String. " +
+                "Fabrikt adds no constraint annotations from the schema, such as minimum or pattern. The Kotlin type must enforce them.",
+        converter = SchemaTypeMappingConverter::class,
+    )
+    var schemaTypeMappings: List<SchemaTypeMapping> = emptyList()
+
+    @Parameter(
         names = ["--validation-library"],
         description = "Specify which validation library to use for annotations in generated model classes. Default: JAKARTA_VALIDATION",
         converter = ValidationLibraryOptionConverter::class,

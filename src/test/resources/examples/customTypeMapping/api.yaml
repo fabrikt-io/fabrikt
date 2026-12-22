@@ -11,6 +11,7 @@ components:
         - id
         - ids
         - durations
+        - timeout
       properties:
         id:
           type: string
@@ -25,3 +26,7 @@ components:
           additionalProperties:
             type: string
             format: duration
+        timeout:
+          $ref: '#/components/schemas/Timeout'
+    Timeout:
+      type: string

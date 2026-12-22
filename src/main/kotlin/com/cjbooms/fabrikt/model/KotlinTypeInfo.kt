@@ -18,10 +18,12 @@ import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedEnumDefinition
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedObjectDefinition
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedOneOfSuperInterface
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isInlinedTypedAdditionalProperties
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.isNamedComponent
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isNamedEnumUnion
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterface
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isOneOfSuperInterfaceWithDiscriminator
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSchemaAbsent
+import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSimpleType
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isSubTypeDeductionEnabled
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.isUnsupportedComplexInlinedDefinition
 import com.cjbooms.fabrikt.util.SchemaParserExtensions.singleAggregatedAliasSchema
@@ -95,6 +97,7 @@ sealed class KotlinTypeInfo(
         val className: ClassName,
         val kotlinxSerializer: ClassName?,
         val isObject: kotlin.Boolean,
+        val enforcesSchemaConstraints: kotlin.Boolean = false,
     ) : KotlinTypeInfo(Any::class)
 
     data class Object(
@@ -140,6 +143,10 @@ sealed class KotlinTypeInfo(
                 is Custom -> isObject
                 else -> false
             }
+
+    /** Bean Validation rejects a constraint on a type that has no validator for it, even when the value is valid. */
+    val supportsConstraintAnnotations: kotlin.Boolean
+        get() = !(this is Custom && enforcesSchemaConstraints)
 
     val isContainer: kotlin.Boolean
         get() = this is Array || this is Map
@@ -193,6 +200,7 @@ sealed class KotlinTypeInfo(
             direction: ModelDirection? = null,
             seenArraySchemas: Set<String> = emptySet(),
         ): KotlinTypeInfo {
+            schemaTypeMapping(schema)?.let { return it }
             MutableSettings.customTypeMappings
                 .find {
                     it.openApiType.equals(schema.type, ignoreCase = true) &&
@@ -400,6 +408,24 @@ sealed class KotlinTypeInfo(
                         getOverridableAnyType()
                     }
             }
+        }
+
+        private fun schemaTypeMapping(schema: OpenApiSchema): Custom? {
+            if (MutableSettings.schemaTypeMappings.isEmpty() || !schema.isNamedComponent()) return null
+            val mapping = MutableSettings.schemaTypeMappings.find { it.schemaName == schema.name } ?: return null
+            if (!schema.isSimpleType() || schema.isNamedEnumUnion()) {
+                logger.warning(
+                    "Ignoring --schema-type-mapping for schema ${schema.name}: Fabrikt generates a class for this schema. " +
+                        "Map an object schema with --custom-type-mapping object:<format>=<KotlinFqcn>.",
+                )
+                return null
+            }
+            return Custom(
+                mapping.kotlinType,
+                mapping.kotlinxSerializer,
+                isObject = schema.type == OasType.Object.type,
+                enforcesSchemaConstraints = true,
+            )
         }
 
         // Matches a $ref directly into a component's property (e.g. Product/properties/state).
