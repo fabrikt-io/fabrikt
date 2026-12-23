@@ -39,7 +39,7 @@ object OkHttpClientLibraryFiles {
 
     private fun apiResponse(packages: Packages) = ClassName(packages.client, "ApiResponse")
 
-    private fun apiException(packages: Packages) = ClassName(packages.client, "ApiException")
+    private fun apiException(packages: Packages) = ClassName(packages.clientCommon, "ApiException")
 
     private fun throwsApiException(packages: Packages) =
         AnnotationSpec.builder(Throws::class).addMember("%T::class", apiException(packages)).build()
@@ -76,38 +76,46 @@ object OkHttpClientLibraryFiles {
                     .addProperty(PropertySpec.builder("headers", headers).initializer("headers").build())
                     .addProperty(PropertySpec.builder("data", dataType).initializer("data").build())
                     .build(),
-            ).addType(
-                TypeSpec
-                    .classBuilder("ApiException")
-                    .addKdoc("API non-2xx failure responses returned by API call.")
-                    .addModifiers(KModifier.OPEN)
-                    .primaryConstructor(
-                        FunSpec
-                            .constructorBuilder()
-                            .addParameter("message", String::class)
-                            .build(),
-                    ).addProperty(
-                        PropertySpec
-                            .builder("message", String::class, KModifier.OVERRIDE)
-                            .initializer("message")
-                            .build(),
-                    ).superclass(runtimeException)
-                    .addSuperclassConstructorParameter("message")
-                    .build(),
-            ).addType(
-                exceptionType("ApiRedirectException", "API 3xx redirect response returned by API call.", packages)
-                    .addModifiers(KModifier.OPEN)
-                    .build(),
-            ).addType(
-                exceptionType("ApiClientException", "API 4xx failure responses returned by API call.", packages)
-                    .addModifiers(KModifier.DATA)
-                    .build(),
-            ).addType(
-                exceptionType("ApiServerException", "API 5xx failure responses returned by API call.", packages)
-                    .addModifiers(KModifier.DATA)
-                    .build(),
-            ).build()
+            ).apply {
+                if (packages.sharedClientPackage == null) exceptionTypes(packages).forEach(::addType)
+            }.build()
     }
+
+    fun apiExceptions(packages: Packages): FileSpec =
+        FileSpec
+            .builder(packages.clientCommon, "ApiExceptions")
+            .apply { exceptionTypes(packages).forEach(::addType) }
+            .build()
+
+    private fun exceptionTypes(packages: Packages): List<TypeSpec> =
+        listOf(
+            TypeSpec
+                .classBuilder("ApiException")
+                .addKdoc("API non-2xx failure responses returned by API call.")
+                .addModifiers(KModifier.OPEN)
+                .primaryConstructor(
+                    FunSpec
+                        .constructorBuilder()
+                        .addParameter("message", String::class)
+                        .build(),
+                ).addProperty(
+                    PropertySpec
+                        .builder("message", String::class, KModifier.OVERRIDE)
+                        .initializer("message")
+                        .build(),
+                ).superclass(runtimeException)
+                .addSuperclassConstructorParameter("message")
+                .build(),
+            exceptionType("ApiRedirectException", "API 3xx redirect response returned by API call.", packages)
+                .addModifiers(KModifier.OPEN)
+                .build(),
+            exceptionType("ApiClientException", "API 4xx failure responses returned by API call.", packages)
+                .addModifiers(KModifier.DATA)
+                .build(),
+            exceptionType("ApiServerException", "API 5xx failure responses returned by API call.", packages)
+                .addModifiers(KModifier.DATA)
+                .build(),
+        )
 
     private fun exceptionType(
         name: String,
@@ -225,11 +233,13 @@ object OkHttpClientLibraryFiles {
                                 .indent()
                                 .add("objectMapper.readValue(it,·typeRef)\n")
                                 .indent()
-                                .add("?:·throw·ApiException(\"[\${response.code}]:·Response·body·deserialized·to·null\")\n")
+                                .add("?:·throw·%T(\"[\${response.code}]:·Response·body·deserialized·to·null\")\n", apiException(packages))
                                 .unindent()
                                 .unindent()
-                                .add("}·?:·throw·ApiException(\"[\${response.code}]:·Response·body·expected·but·not·returned\")\n")
-                                .unindent()
+                                .add(
+                                    "}·?:·throw·%T(\"[\${response.code}]:·Response·body·expected·but·not·returned\")\n",
+                                    apiException(packages),
+                                ).unindent()
                                 .add("}\n")
                                 .build()
                         } else {
@@ -322,17 +332,23 @@ object OkHttpClientLibraryFiles {
                             ).unindent()
                             .add("response.isRedirection()·->\n")
                             .indent()
-                            .add("throw·ApiRedirectException(response.code,·response.headers,·response.errorMessage())\n")
-                            .unindent()
+                            .add(
+                                "throw·%T(response.code,·response.headers,·response.errorMessage())\n",
+                                ClassName(packages.clientCommon, "ApiRedirectException"),
+                            ).unindent()
                             .add("response.isBadRequest()·->\n")
                             .indent()
-                            .add("throw·ApiClientException(response.code,·response.headers,·response.errorMessage())\n")
-                            .unindent()
+                            .add(
+                                "throw·%T(response.code,·response.headers,·response.errorMessage())\n",
+                                ClassName(packages.clientCommon, "ApiClientException"),
+                            ).unindent()
                             .add("response.isServerError()·->\n")
                             .indent()
-                            .add("throw·ApiServerException(response.code,·response.headers,·response.errorMessage())\n")
-                            .unindent()
-                            .add("else·->·throw·ApiException(\"[\${response.code}]:·\${response.errorMessage()}\")\n")
+                            .add(
+                                "throw·%T(response.code,·response.headers,·response.errorMessage())\n",
+                                ClassName(packages.clientCommon, "ApiServerException"),
+                            ).unindent()
+                            .add("else·->·throw·%T(\"[\${response.code}]:·\${response.errorMessage()}\")\n", apiException(packages))
                             .endControlFlow()
                             .unindent()
                             .add("}\n")

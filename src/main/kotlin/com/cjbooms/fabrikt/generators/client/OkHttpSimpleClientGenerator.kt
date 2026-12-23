@@ -153,7 +153,7 @@ class OkHttpSimpleClientGenerator(
             .addAnnotation(
                 AnnotationSpec
                     .builder(Throws::class)
-                    .addMember("%T::class", "ApiException".toClassName(packages.client))
+                    .addMember("%T::class", "ApiException".toClassName(packages.clientCommon))
                     .build(),
             ).addIncomingParameters(
                 parameters,
@@ -180,6 +180,17 @@ class OkHttpSimpleClientGenerator(
         val codeDir = srcPath.resolve(CodeGenerationUtils.packageToPath(packages.base))
         val clientDir = codeDir.resolve("client")
         val nonNullDataPayloads = ClientCodeGenOptionType.OKHTTP_NON_NULL_RESPONSE_PAYLOADS in options
+        val commonExceptions =
+            packages.sharedClientPackage?.let { commonPackage ->
+                SimpleFile(
+                    srcPath.resolve(CodeGenerationUtils.packageToPath(commonPackage)).resolve("ApiExceptions.kt"),
+                    OkHttpClientLibraryFiles
+                        .apiExceptions(packages)
+                        .addGeneratedAnnotations()
+                        .withVisibility()
+                        .toString(),
+                )
+            }
         return setOf(
             SimpleFile(
                 clientDir.resolve("ApiModels.kt"),
@@ -205,7 +216,7 @@ class OkHttpSimpleClientGenerator(
                     .withVisibility()
                     .toString(),
             ),
-        )
+        ) + listOfNotNull(commonExceptions)
     }
 }
 

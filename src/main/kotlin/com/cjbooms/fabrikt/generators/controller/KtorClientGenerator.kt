@@ -41,8 +41,8 @@ class KtorClientGenerator(
     private val api: SourceApi,
     private val srcPath: Path = Destinations.MAIN_KT_SOURCE,
 ) : ClientGenerator {
-    private val networkResultClassName = ClassName(packages.client, "NetworkResult")
-    private val networkErrorClassName = ClassName(packages.client, "NetworkError")
+    private val networkResultClassName = ClassName(packages.clientCommon, "NetworkResult")
+    private val networkErrorClassName = ClassName(packages.clientCommon, "NetworkError")
 
     override fun generate(options: Set<ClientCodeGenOptionType>): Clients {
         val resources: List<TypeSpec> =
@@ -396,9 +396,9 @@ class KtorClientGenerator(
 
         return setOf(
             SimpleFile(
-                clientDir.resolve("KtorApiModels.kt"),
+                srcPath.resolve(CodeGenerationUtils.packageToPath(packages.clientCommon)).resolve("KtorApiModels.kt"),
                 KtorClientLibraryFiles
-                    .ktorApiModels(packages.client)
+                    .ktorApiModels(packages.clientCommon)
                     .addGeneratedAnnotations()
                     .withVisibility()
                     .toString(),

@@ -88,6 +88,7 @@ fun FlowContent.specForm(settings: GenerationSettings) = div {
         enumSelectBox("clientTarget", ClientCodeGenTargetType.values(), settings.clientTarget.name)
         enumCheckboxes("clientOptions", ClientCodeGenOptionType.values(), settings.clientOptions.map { it.name }.toSet())
         inputBox("aggregateClientName", "MyApiClient", settings.aggregateClientName.orEmpty())
+        inputBox("clientCommonPackage", "com.example.clientcommon", settings.clientCommonPackage.orEmpty())
         inputBox("openfeignClientName", "fabrikt-client", settings.openfeignClientName)
 
         div("h3 mt3 mb1") { +"Server Options" }

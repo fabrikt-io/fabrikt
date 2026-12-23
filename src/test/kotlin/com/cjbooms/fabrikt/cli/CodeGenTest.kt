@@ -274,6 +274,54 @@ class CodeGenTest {
     }
 
     @ParameterizedTest
+    @EnumSource(value = ClientCodeGenTargetType::class, names = ["OK_HTTP", "KTOR"])
+    fun `two client generations share the same support types`(
+        target: ClientCodeGenTargetType,
+        @TempDir directory: Path,
+    ) {
+        fun generate(
+            fixture: String,
+            basePackage: String,
+        ) {
+            val spec = directory.resolve("$fixture.yaml")
+            Files.writeString(spec, readTextResource("/examples/$fixture/api.yaml"))
+            CodeGen.main(
+                arrayOf(
+                    "--base-package",
+                    basePackage,
+                    "--client-common-package",
+                    "com.example.shared",
+                    "--api-file",
+                    spec.toString(),
+                    "--output-directory",
+                    directory.toString(),
+                    "--targets",
+                    "CLIENT",
+                    "--http-client-target",
+                    target.name,
+                ),
+            )
+        }
+
+        val source = directory.resolve("src/main/kotlin/com/example")
+        val isKtor = target == ClientCodeGenTargetType.KTOR
+        val commonName = if (isKtor) "KtorApiModels.kt" else "ApiExceptions.kt"
+        val commonType = if (isKtor) "NetworkResult" else "ApiException"
+        val localName = if (isKtor) "KtorApiConfiguration.kt" else "ApiModels.kt"
+        val shared = source.resolve("shared/$commonName")
+        generate("tagGrouping", "com.example.first")
+        val firstShared = shared.readText()
+        generate("queryOperation", "com.example.second")
+
+        assertThat(shared.readText()).isEqualTo(firstShared)
+        assertThat(source.resolve("second/client/SearchClient.kt").readText()).contains("import com.example.shared.$commonType")
+        for (api in listOf("first", "second")) {
+            assertThat(source.resolve("$api/client/$localName")).exists()
+            assertThat(source.resolve("$api/client/$commonName")).doesNotExist()
+        }
+    }
+
+    @ParameterizedTest
     @EnumSource(DependenciesGenerationMode::class)
     fun `dependencies file is generated based on dependencies generation mode`(
         generationMode: DependenciesGenerationMode,
