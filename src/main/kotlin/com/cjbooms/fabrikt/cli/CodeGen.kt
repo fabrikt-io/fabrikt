@@ -59,6 +59,7 @@ object CodeGen {
             resourcesPath = codeGenArgs.resourcesPath,
             resolvedAuth = resolvedAuth,
             jsonSchemaRootName = codeGenArgs.jsonSchemaRootName,
+            clientCommonPackage = codeGenArgs.clientCommonPackage,
         )
         generateCodeDependencies(
             outputDir = codeGenArgs.outputDirectory,
@@ -76,6 +77,7 @@ object CodeGen {
         resourcesPath: Path,
         resolvedAuth: List<Pair<String, String>> = emptyList(),
         jsonSchemaRootName: String? = null,
+        clientCommonPackage: String? = null,
     ) {
         val apiFileReference = jsonSchemaFile?.let { ApiFileReference.parse(it) }
         val primaryInputParam = if (jsonSchemaFile != null) "--json-schema-file" else "--api-file"
@@ -85,7 +87,7 @@ object CodeGen {
         logger.info("Generating code and dumping to $outputDir/")
 
         val jsonLoader = if (resolvedAuth.isNotEmpty()) AuthJsonLoader(resolvedAuth) else null
-        val packages = Packages(basePackage)
+        val packages = Packages(basePackage, clientCommonPackage)
         val schemaConversion =
             apiFileReference?.let { SchemaConversionOptions(it.jsonSchemaPointer ?: "", jsonSchemaRootName) }
         val sourceApi = SourceApi.create(suppliedApi.content, fragments, suppliedApi.baseUri, jsonLoader, schemaConversion)

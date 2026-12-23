@@ -190,6 +190,13 @@ class CodeGenArgs {
     var aggregateClientName: String? = null
 
     @Parameter(
+        names = ["--client-common-package"],
+        description = "Share OkHttp exception types and Ktor result types in this package. Defaults to the client package.",
+        validateValueWith = [PackageNameValidator::class],
+    )
+    var clientCommonPackage: String? = null
+
+    @Parameter(
         names = ["--http-client-target"],
         description = "Optionally select the target client that you want to be generated. Defaults to OK_HTTP",
         converter = ClientCodeGenTargetConverter::class,

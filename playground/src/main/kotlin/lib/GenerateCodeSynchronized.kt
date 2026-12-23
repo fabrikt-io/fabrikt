@@ -8,6 +8,7 @@ import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.MutableSettings
 import com.cjbooms.fabrikt.model.Destinations
 import com.cjbooms.fabrikt.model.SourceApi
+import com.cjbooms.fabrikt.util.NormalisedString.isValidJavaPackage
 
 fun generateCodeSynchronized(
     generationSettings: GenerationSettings
@@ -37,7 +38,9 @@ fun generateCodeSynchronized(
         operationIdTransform = generationSettings.parseOperationIdTransform(),
     )
 
-    val packages = Packages("com.example")
+    val commonPackage = generationSettings.clientCommonPackage
+    require(commonPackage == null || commonPackage.isValidJavaPackage()) { "Invalid client common package: $commonPackage" }
+    val packages = Packages("com.example", commonPackage)
     val sourceApi = SourceApi.create(generationSettings.inputSpec, emptyList())
     val generator = CodeGenerator(packages, sourceApi, Destinations.MAIN_KT_SOURCE, Destinations.MAIN_RESOURCES)
 
