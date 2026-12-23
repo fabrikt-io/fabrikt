@@ -391,7 +391,7 @@ object SchemaParserExtensions {
         return (topLevelInterfaces + inlineInterfaces + topLevelArrayInterfaces).distinctBy { it.jsonReference }
     }
 
-    private fun Schema.propertiesInInlineObjects(visited: MutableSet<String> = mutableSetOf()): List<Schema> =
+    internal fun Schema.propertiesInInlineObjects(visited: MutableSet<String> = mutableSetOf()): List<Schema> =
         buildList {
             if (!visited.add(jsonReference)) return@buildList
             properties.values.forEach { property ->
