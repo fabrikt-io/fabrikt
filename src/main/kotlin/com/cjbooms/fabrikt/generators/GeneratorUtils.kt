@@ -205,6 +205,9 @@ object GeneratorUtils {
 
     fun Operation.hasAnySuccessResponseSchemas(): Boolean = getBodySuccessResponses().isNotEmpty()
 
+    fun Operation.hasOptionalSuccessResponseBody(): Boolean =
+        hasAnySuccessResponseSchemas() && this.responses["204"]?.hasContentMediaTypes() == false
+
     fun Operation.hasMultipleSuccessResponseSchemas(): Boolean =
         getBodySuccessResponses()
             .flatMap { it.contentMediaTypes.values }

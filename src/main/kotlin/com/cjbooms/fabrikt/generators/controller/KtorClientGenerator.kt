@@ -4,6 +4,7 @@ import com.cjbooms.fabrikt.cli.ClientCodeGenOptionType
 import com.cjbooms.fabrikt.configurations.Packages
 import com.cjbooms.fabrikt.generators.GeneratorUtils.addDeprecation
 import com.cjbooms.fabrikt.generators.GeneratorUtils.functionNameFromOperation
+import com.cjbooms.fabrikt.generators.GeneratorUtils.hasOptionalSuccessResponseBody
 import com.cjbooms.fabrikt.generators.GeneratorUtils.kdocDescription
 import com.cjbooms.fabrikt.generators.GeneratorUtils.splitByType
 import com.cjbooms.fabrikt.generators.GeneratorUtils.toIncomingParameters
@@ -33,6 +34,7 @@ import com.squareup.kotlinpoet.MemberName
 import com.squareup.kotlinpoet.ParameterSpec
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
 import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeName
 import com.squareup.kotlinpoet.TypeSpec
 import java.nio.file.Path
 
@@ -74,7 +76,7 @@ class KtorClientGenerator(
 
                         val (pathParams, queryParams, headerParams, cookieParams, bodyParams) = params.splitByType()
 
-                        val responseType = operation.toSuccessResponseType(packages.base)
+                        val responseType = successResponseType(operation)
                         val returnType = networkResultClassName.parameterizedBy(responseType)
 
                         // build client function with NetworkResult<T> return type
@@ -280,9 +282,9 @@ class KtorClientGenerator(
                                             "if (response.status.%M())",
                                             MemberName("io.ktor.http", "isSuccess"),
                                         ).addStatement(
-                                            "%T.Success(response.%M())",
+                                            "%T.Success(%L)",
                                             networkResultClassName,
-                                            MemberName("io.ktor.client.call", "body"),
+                                            successPayload(operation),
                                         ).nextControlFlow("else")
                                         .addStatement(
                                             "val errorBody = response.%M().ifBlank { null }",
@@ -428,6 +430,20 @@ class KtorClientGenerator(
         append(op.requestFunctionSuffix)
     }
 
+    private fun successPayload(operation: OpenApiOperation): CodeBlock {
+        val body = CodeBlock.of("response.%M()", MemberName("io.ktor.client.call", "body"))
+        return if (operation.hasOptionalSuccessResponseBody()) {
+            CodeBlock.of("if (response.status == %T.NoContent) null else %L", ClassName("io.ktor.http", "HttpStatusCode"), body)
+        } else {
+            body
+        }
+    }
+
+    private fun successResponseType(operation: OpenApiOperation): TypeName {
+        val responseType = operation.toSuccessResponseType(packages.base)
+        return if (operation.hasOptionalSuccessResponseBody()) responseType.copy(nullable = true) else responseType
+    }
+
     private fun buildFunKdoc(
         operation: OpenApiOperation,
         parameters: List<IncomingParameter>,
@@ -451,9 +467,10 @@ class KtorClientGenerator(
         }
 
         // document response
-        val toSuccessResponseType = operation.toSuccessResponseType(packages.base)
+        val responseType = operation.toSuccessResponseType(packages.base)
+        val absence = if (operation.hasOptionalSuccessResponseBody()) ", or null for 204 No Content," else ""
         kDoc.add("\nReturns:\n")
-        kDoc.add("\t[NetworkResult.Success] with [%L] if the request was successful.\n", toSuccessResponseType.toString())
+        kDoc.add("\t[NetworkResult.Success] with [%L]%L if the request was successful.\n", responseType.toString(), absence)
         kDoc.add("\t[NetworkResult.Failure] with a [NetworkError] if the request failed.\n")
 
         return kDoc.build()

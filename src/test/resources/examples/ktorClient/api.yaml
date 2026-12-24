@@ -221,6 +221,20 @@ paths:
         '204':
           description: No content
 
+  /featured-item:
+    get:
+      summary: Endpoint with either a body or no content
+      operationId: getFeaturedItem
+      responses:
+        '200':
+          description: The featured item
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Item'
+        '204':
+          description: No item is featured
+
   /reserved-invalid-words:
     get:
       summary: Endpoint with reserved or invalid words as query parameter names
