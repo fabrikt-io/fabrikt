@@ -114,21 +114,13 @@ class SchemaParserExtensionsTest {
         val api = SourceApi(spec).openApi3
         val member = api.schemas.getValue("Member")
 
-        val expectedPaths =
-            listOf(
-                "/components/schemas/TopLevelUnion",
-                "/components/schemas/InlineHolder/properties/inlineUnion",
-                "/components/schemas/NamedArrayUnion",
-            )
-
         val interfaces = member.findOneOfSuperInterface(api)
-        assertThat(interfaces.map { it.jsonPathFromRoot }).containsExactlyElementsOf(expectedPaths)
+        assertThat(interfaces.map { it.jsonPathFromRoot }).containsExactly(
+            "/components/schemas/TopLevelUnion",
+            "/components/schemas/InlineHolder/properties/inlineUnion",
+            "/components/schemas/NamedArrayUnion",
+        )
         assertThat(ModelNameRegistry.getBySchema(interfaces[1])).isEqualTo("InlineHolderInlineUnion")
-
-        ModelNameRegistry.clear()
-        val fromList = member.findOneOfSuperInterface(api.schemas.values.toList())
-        assertThat(fromList.map { it.jsonPathFromRoot }).containsExactlyElementsOf(expectedPaths)
-        assertThat(ModelNameRegistry.getBySchema(fromList[1])).isEqualTo("InlineHolderInlineUnion")
         ModelNameRegistry.clear()
     }
 

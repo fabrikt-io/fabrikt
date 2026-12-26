@@ -324,8 +324,6 @@ object SchemaParserExtensions {
 
     fun Schema.findOneOfSuperInterface(api: OpenApi3): List<Schema> = api.oneOfSuperInterfaces(this)
 
-    fun Schema.findOneOfSuperInterface(allSchemas: List<Schema>): List<Schema> = OneOfSuperInterfaceCache(allSchemas).find(this)
-
     internal fun Schema.propertiesInInlineObjects(visited: MutableSet<String> = mutableSetOf()): List<Schema> =
         buildList {
             if (!visited.add(jsonReference)) return@buildList
