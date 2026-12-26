@@ -70,6 +70,60 @@ class SchemaParserExtensionsTest {
         ModelNameRegistry.clear()
     }
 
+    @Test
+    fun `finds top-level, inline, and named-array oneOf super-interfaces in order`() {
+        MutableSettings.updateSettings()
+        ModelNameRegistry.clear()
+        val spec =
+            """
+            |openapi: 3.0.0
+            |info:
+            |  title: test
+            |  version: 1.0.0
+            |paths: {}
+            |components:
+            |  schemas:
+            |    NamedArrayUnion:
+            |      type: array
+            |      items:
+            |        oneOf:
+            |          - ${'$'}ref: '#/components/schemas/Member'
+            |          - ${'$'}ref: '#/components/schemas/Other'
+            |    InlineHolder:
+            |      type: object
+            |      properties:
+            |        inlineUnion:
+            |          oneOf:
+            |            - ${'$'}ref: '#/components/schemas/Member'
+            |            - ${'$'}ref: '#/components/schemas/Other'
+            |    TopLevelUnion:
+            |      oneOf:
+            |        - ${'$'}ref: '#/components/schemas/Member'
+            |        - ${'$'}ref: '#/components/schemas/Other'
+            |    Member:
+            |      type: object
+            |      properties:
+            |        id:
+            |          type: string
+            |    Other:
+            |      type: object
+            |      properties:
+            |        name:
+            |          type: string
+            """.trimMargin()
+        val api = SourceApi(spec).openApi3
+        val member = api.schemas.getValue("Member")
+
+        val interfaces = member.findOneOfSuperInterface(api)
+        assertThat(interfaces.map { it.jsonPathFromRoot }).containsExactly(
+            "/components/schemas/TopLevelUnion",
+            "/components/schemas/InlineHolder/properties/inlineUnion",
+            "/components/schemas/NamedArrayUnion",
+        )
+        assertThat(ModelNameRegistry.getBySchema(interfaces[1])).isEqualTo("InlineHolderInlineUnion")
+        ModelNameRegistry.clear()
+    }
+
     private fun apiWithServerUrl(url: String?): OpenApi3Document {
         val serverBlock = if (url == null) "" else "servers:\n  - url: \"$url\"\n"
         val spec =

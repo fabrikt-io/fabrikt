@@ -324,74 +324,7 @@ object SchemaParserExtensions {
 
     fun Schema.findOneOfSuperInterface(api: OpenApi3): List<Schema> = api.oneOfSuperInterfaces(this)
 
-    fun Schema.findOneOfSuperInterface(allSchemas: List<Schema>): List<Schema> =
-        findOneOfSuperInterface(allSchemas, ModelNameRegistry::preRegisterInlineSchema)
-
-    internal fun Schema.findOneOfSuperInterface(
-        allSchemas: List<Schema>,
-        registerInline: (Schema, Schema) -> Unit,
-    ): List<Schema> {
-        // Check top-level oneOf schemas
-        val topLevelInterfaces =
-            allSchemas
-                .filter { it.oneOfSchemas.isNotEmpty() && it.isOneOfSuperInterface() }
-                .mapNotNull { schema ->
-                    if (schema.oneOfSchemas.toList().contains(this) &&
-                        schema.oneOfSchemas.map { it.safeName() }.contains(this.safeName()) // Guard against identical inlined schemas
-                    ) {
-                        schema
-                    } else {
-                        null
-                    }
-                }
-
-        // Check inline oneOf within properties of all schemas
-        val inlineInterfaces =
-            allSchemas.flatMap { enclosingSchema ->
-                enclosingSchema.propertiesInInlineObjects().flatMap { property ->
-                    val interfaces = mutableListOf<Schema>()
-
-                    // Check oneOf at any array-item depth
-                    property.nestedArrayItems().forEach { items ->
-                        if (items.isInlinedOneOfSuperInterface() &&
-                            items.oneOfSchemas.map { it.safeName() }.contains(this.safeName())
-                        ) {
-                            registerInline(items, enclosingSchema)
-                            interfaces.add(items)
-                        }
-                    }
-
-                    // Check oneOf directly on property
-                    if (property.isInlinedOneOfSuperInterface() &&
-                        property.oneOfSchemas.map { it.safeName() }.contains(this.safeName())
-                    ) {
-                        registerInline(property, enclosingSchema)
-                        interfaces.add(property)
-                    }
-
-                    interfaces
-                }
-            }
-
-        // Check top-level named array schemas whose items form a oneOf super interface.
-        // The array schema's own name becomes the synthetic sealed interface name.
-        val topLevelArrayInterfaces =
-            allSchemas
-                .mapNotNull { arraySchema ->
-                    val items = arraySchema.itemsSchema
-                    if (items.isInlinedOneOfUnderTopLevelArrayDefinition() &&
-                        items.oneOfSchemas.map { it.safeName() }.contains(this.safeName())
-                    ) {
-                        arraySchema
-                    } else {
-                        null
-                    }
-                }
-
-        return (topLevelInterfaces + inlineInterfaces + topLevelArrayInterfaces).distinctBy { it.jsonReference }
-    }
-
-    private fun Schema.propertiesInInlineObjects(visited: MutableSet<String> = mutableSetOf()): List<Schema> =
+    internal fun Schema.propertiesInInlineObjects(visited: MutableSet<String> = mutableSetOf()): List<Schema> =
         buildList {
             if (!visited.add(jsonReference)) return@buildList
             properties.values.forEach { property ->

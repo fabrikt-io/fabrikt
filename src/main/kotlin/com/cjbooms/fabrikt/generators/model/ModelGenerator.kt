@@ -303,6 +303,7 @@ class ModelGenerator(
     private val oneOfInterfaceCaches = mutableListOf<OneOfSuperInterfaceCache>()
     private val contentPolymorphicOneOfAnalyzers = mutableMapOf<OneOfSuperInterfaceCache, ContentPolymorphicOneOfAnalyzer>()
     private val externalCompositionRoots = linkedMapOf<String, MutableSet<String>>()
+    private val sourceApiSchemas: List<Schema> by lazy { sourceApi.allSchemas.map { it.schema } }
 
     private fun oneOfInterfaceCache(candidates: List<Schema>): OneOfSuperInterfaceCache =
         oneOfInterfaceCaches.firstOrNull { it.matchesCandidates(candidates) }
@@ -515,61 +516,64 @@ class ModelGenerator(
     private fun createModels(
         api: OpenApi3,
         schemas: List<SchemaInfo>,
-    ) = schemas
-        .map { if (direction == null) it else SchemaInfo(it.name, it.schema, direction) }
-        .filterNot { it.schema.isSimpleType() && !it.schema.isNamedEnumUnion() }
-        .onEach { schemaInfo ->
-            val custom = schemaInfo.typeInfo as? KotlinTypeInfo.Custom
-            if (ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS in options && custom?.isObject == true) {
-                mappedCompositionSchemas[schemaInfo.schema.jsonReference] = api to schemaInfo
-            }
-        }.filterNot { it.typeInfo is KotlinTypeInfo.Custom }
-        .filterNot { it.schema.isOneOfWhereAllTypesInheritFromACommonAllOfSuperType() && it.schema.hasNoDiscriminator() }
-        .flatMap { schemaInfo ->
-            val properties =
-                schemaInfo.schema.topLevelProperties(
-                    propertySettings,
-                    api,
-                    schemaInfo.schema,
-                )
-            when {
-                properties.isNotEmpty() ||
-                    (
-                        (propertySettings.excludeReadOnly || propertySettings.excludeWriteOnly) &&
-                            schemaInfo.schema
-                                .topLevelProperties(
-                                    propertySettings.copy(excludeReadOnly = false, excludeWriteOnly = false),
-                                    api,
-                                    schemaInfo.schema,
-                                ).isNotEmpty()
-                    ) ||
-                    schemaInfo.typeInfo is KotlinTypeInfo.Enum ||
-                    schemaInfo.schema.findOneOfSuperInterface(schemas.map { it.schema }).isNotEmpty() -> {
-                    val primaryModel = buildPrimaryModel(api, schemaInfo, properties, schemas)
-                    if (ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS in options ||
-                        MutableSettings.serializationLibrary.isJackson
-                    ) {
-                        primaryModels[schemaInfo.schema.jsonReference] = primaryModel
-                    }
-                    val inlinedModels =
-                        buildInLinedModels(properties, schemaInfo.schema, schemaInfo.schema.getDocumentUrl())
-                    listOf(primaryModel) + inlinedModels
+    ): MutableSet<TypeSpec> {
+        val candidateSchemas = schemas.map { it.schema }
+        return schemas
+            .map { if (direction == null) it else SchemaInfo(it.name, it.schema, direction) }
+            .filterNot { it.schema.isSimpleType() && !it.schema.isNamedEnumUnion() }
+            .onEach { schemaInfo ->
+                val custom = schemaInfo.typeInfo as? KotlinTypeInfo.Custom
+                if (ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS in options && custom?.isObject == true) {
+                    mappedCompositionSchemas[schemaInfo.schema.jsonReference] = api to schemaInfo
                 }
-
-                schemaInfo.typeInfo is KotlinTypeInfo.Array -> {
-                    buildInlinedListDefinition(
-                        schema = schemaInfo.schema,
-                        schemaName = schemaInfo.schema.safeName(),
-                        enclosingSchema = schemaInfo.schema,
-                        apiDocUrl = schemaInfo.schema.getDocumentUrl(),
+            }.filterNot { it.typeInfo is KotlinTypeInfo.Custom }
+            .filterNot { it.schema.isOneOfWhereAllTypesInheritFromACommonAllOfSuperType() && it.schema.hasNoDiscriminator() }
+            .flatMap { schemaInfo ->
+                val properties =
+                    schemaInfo.schema.topLevelProperties(
+                        propertySettings,
+                        api,
+                        schemaInfo.schema,
                     )
-                }
+                when {
+                    properties.isNotEmpty() ||
+                        (
+                            (propertySettings.excludeReadOnly || propertySettings.excludeWriteOnly) &&
+                                schemaInfo.schema
+                                    .topLevelProperties(
+                                        propertySettings.copy(excludeReadOnly = false, excludeWriteOnly = false),
+                                        api,
+                                        schemaInfo.schema,
+                                    ).isNotEmpty()
+                        ) ||
+                        schemaInfo.typeInfo is KotlinTypeInfo.Enum ||
+                        schemaInfo.schema.findOneOfSuperInterface(candidateSchemas).isNotEmpty() -> {
+                        val primaryModel = buildPrimaryModel(api, schemaInfo, properties, schemas, candidateSchemas)
+                        if (ModelCodeGenOptionType.SHARED_COMPOSITION_CONTRACTS in options ||
+                            MutableSettings.serializationLibrary.isJackson
+                        ) {
+                            primaryModels[schemaInfo.schema.jsonReference] = primaryModel
+                        }
+                        val inlinedModels =
+                            buildInLinedModels(properties, schemaInfo.schema, schemaInfo.schema.getDocumentUrl())
+                        listOf(primaryModel) + inlinedModels
+                    }
 
-                else -> {
-                    emptyList()
+                    schemaInfo.typeInfo is KotlinTypeInfo.Array -> {
+                        buildInlinedListDefinition(
+                            schema = schemaInfo.schema,
+                            schemaName = schemaInfo.schema.safeName(),
+                            enclosingSchema = schemaInfo.schema,
+                            apiDocUrl = schemaInfo.schema.getDocumentUrl(),
+                        )
+                    }
+
+                    else -> {
+                        emptyList()
+                    }
                 }
-            }
-        }.toMutableSet()
+            }.toMutableSet()
+    }
 
     private fun addMappedCompositionContracts(models: MutableSet<TypeSpec>) {
         SchemaCompositionRelationships(compositionSchemas.values).contractComponents().forEach { ancestor ->
@@ -593,6 +597,7 @@ class ModelGenerator(
         schemaInfo: SchemaInfo,
         properties: Collection<PropertyInfo>,
         allSchemas: List<SchemaInfo>,
+        candidateSchemas: List<Schema> = allSchemas.map { it.schema },
     ): TypeSpec {
         val modelName = ModelNameRegistry.getOrRegister(schemaInfo, direction = direction)
         val schemaName = schemaInfo.schema.componentKey()
@@ -606,32 +611,32 @@ class ModelGenerator(
                     discriminator = schemaInfo.schema.discriminator,
                     allSchemas = allSchemas,
                     members = schemaInfo.schema.oneOfSchemas,
-                    oneOfSuperInterfaces = schemaInfo.schema.findOneOfSuperInterface(allSchemas.map { it.schema }),
+                    oneOfSuperInterfaces = schemaInfo.schema.findOneOfSuperInterface(candidateSchemas),
                     isSubTypeDeductionEnabled = schemaInfo.schema.isSubTypeDeductionEnabled(),
                 )
 
             schemaInfo.schema.isPolymorphicSuperType() && schemaInfo.schema.isPolymorphicSubType(api) ->
                 polymorphicSuperSubType(
-                    api.allOfDescendants(schemaInfo.schema, allSchemas.map { it.schema }),
+                    api.allOfDescendants(schemaInfo.schema, candidateSchemas),
                     modelName,
                     schemaName,
                     properties,
                     checkNotNull(schemaInfo.schema.getDiscriminatorForInlinedObjectUnderAllOf()),
                     schemaInfo.schema.getSuperType(api)!!.let { SchemaInfo(it.name!!, it) },
                     schemaInfo.schema.extensions,
-                    schemaInfo.schema.findOneOfSuperInterface(allSchemas.map { it.schema }),
+                    schemaInfo.schema.findOneOfSuperInterface(candidateSchemas),
                     allSchemas,
                 ).toBuilder().addDeprecation(schemaInfo.schema).build()
 
             schemaInfo.schema.isPolymorphicSuperType() ->
                 polymorphicSuperType(
-                    api.allOfDescendants(schemaInfo.schema, allSchemas.map { it.schema }),
+                    api.allOfDescendants(schemaInfo.schema, candidateSchemas),
                     modelName,
                     schemaName,
                     properties,
                     schemaInfo.schema.discriminator,
                     schemaInfo.schema.extensions,
-                    schemaInfo.schema.findOneOfSuperInterface(allSchemas.map { it.schema }),
+                    schemaInfo.schema.findOneOfSuperInterface(candidateSchemas),
                     allSchemas,
                 ).toBuilder().addDeprecation(schemaInfo.schema).build()
 
@@ -642,7 +647,7 @@ class ModelGenerator(
                     properties,
                     schemaInfo.schema.getSuperType(api)!!.let { SchemaInfo(it.name!!, it) },
                     schemaInfo.schema.extensions,
-                    schemaInfo.schema.findOneOfSuperInterface(allSchemas.map { it.schema }),
+                    schemaInfo.schema.findOneOfSuperInterface(candidateSchemas),
                 ).toBuilder().addDeprecation(schemaInfo.schema).build()
 
             else ->
@@ -651,7 +656,7 @@ class ModelGenerator(
                     schemaName = schemaName,
                     properties = properties,
                     schema = schemaInfo.schema,
-                    oneOfInterfaces = schemaInfo.schema.findOneOfSuperInterface(allSchemas.map { it.schema }),
+                    oneOfInterfaces = schemaInfo.schema.findOneOfSuperInterface(candidateSchemas),
                     allSchemas = allSchemas,
                 )
         }
@@ -682,7 +687,7 @@ class ModelGenerator(
                                         discriminator = it.schema.discriminator,
                                         allSchemas = sourceApi.allSchemas,
                                         members = it.schema.oneOfSchemas,
-                                        oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApi.allSchemas.map { it.schema }),
+                                        oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApiSchemas),
                                         isSubTypeDeductionEnabled = it.schema.isSubTypeDeductionEnabled(),
                                     ),
                                 )
@@ -722,8 +727,7 @@ class ModelGenerator(
                                     discriminator = it.schema.discriminator,
                                     allSchemas = sourceApi.allSchemas,
                                     members = it.schema.oneOfSchemas,
-                                    oneOfSuperInterfaces =
-                                        it.schema.findOneOfSuperInterface(sourceApi.allSchemas.map { info -> info.schema }),
+                                    oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApiSchemas),
                                     isSubTypeDeductionEnabled = it.schema.isSubTypeDeductionEnabled(),
                                 ),
                             )
@@ -764,7 +768,7 @@ class ModelGenerator(
                                     discriminator = it.schema.discriminator,
                                     allSchemas = sourceApi.allSchemas,
                                     members = it.schema.oneOfSchemas,
-                                    oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApi.allSchemas.map { it.schema }),
+                                    oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApiSchemas),
                                     isSubTypeDeductionEnabled = it.schema.isSubTypeDeductionEnabled(),
                                 ),
                             )
@@ -788,7 +792,7 @@ class ModelGenerator(
                                     discriminator = it.schema.discriminator,
                                     allSchemas = sourceApi.allSchemas,
                                     members = it.schema.oneOfSchemas,
-                                    oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApi.allSchemas.map { it.schema }),
+                                    oneOfSuperInterfaces = it.schema.findOneOfSuperInterface(sourceApiSchemas),
                                     isSubTypeDeductionEnabled = it.schema.isSubTypeDeductionEnabled(),
                                 ),
                             )
@@ -845,7 +849,7 @@ class ModelGenerator(
                             discriminator = items.discriminator,
                             allSchemas = sourceApi.allSchemas,
                             members = items.oneOfSchemas,
-                            oneOfSuperInterfaces = items.findOneOfSuperInterface(sourceApi.allSchemas.map { it.schema }),
+                            oneOfSuperInterfaces = items.findOneOfSuperInterface(sourceApiSchemas),
                             isSubTypeDeductionEnabled = items.isSubTypeDeductionEnabled(),
                         ),
                     )
