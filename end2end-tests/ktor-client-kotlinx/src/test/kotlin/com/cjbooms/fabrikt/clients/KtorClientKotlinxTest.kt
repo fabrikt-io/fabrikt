@@ -3,6 +3,7 @@ package com.cjbooms.fabrikt.clients
 import com.example.client.ApiConfiguration
 import com.example.client.CatalogsItemsClient
 import com.example.client.CatalogsSearchClient
+import com.example.client.FeaturedItemClient
 import com.example.client.ItemsClient
 import com.example.client.NetworkError
 import com.example.client.NetworkResult
@@ -438,6 +439,54 @@ class KtorClientKotlinxTest {
                 val result = client.getNoContent(apiConfiguration = apiConfig())
 
                 assertInstanceOf<NetworkResult.Success<Unit>>(result)
+            }
+        }
+
+        @Test
+        fun `200 returns Success with data when a 204 is also declared`() {
+            wiremock.get {
+                urlPath like "/featured-item"
+            } returns {
+                statusCode = 200
+                body = """
+                    {
+                        "id": "id-1",
+                        "name": "item-a",
+                        "description": "description-a",
+                        "price": 123.45
+                    }
+                """.trimIndent()
+                header = "Content-Type" to "application/json"
+            }
+
+            val client = FeaturedItemClient(createHttpClient())
+
+            runBlocking {
+                val result = client.getFeaturedItem(apiConfiguration = apiConfig())
+
+                assertEquals(
+                    NetworkResult.Success(
+                        Item(id = "id-1", name = "item-a", description = "description-a", price = 123.45)
+                    ),
+                    result
+                )
+            }
+        }
+
+        @Test
+        fun `204 returns Success with null when a body is also declared`() {
+            wiremock.get {
+                urlPath like "/featured-item"
+            } returns {
+                statusCode = 204
+            }
+
+            val client = FeaturedItemClient(createHttpClient())
+
+            runBlocking {
+                val result = client.getFeaturedItem(apiConfiguration = apiConfig())
+
+                assertEquals(NetworkResult.Success(null), result)
             }
         }
 
