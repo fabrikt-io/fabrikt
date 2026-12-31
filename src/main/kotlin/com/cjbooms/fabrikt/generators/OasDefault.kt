@@ -51,7 +51,7 @@ sealed class OasDefault {
     data class UriValue(
         val strValue: String,
     ) : OasDefault() {
-        override fun getDefault(): CodeBlock = CodeBlock.of("%T(\"$strValue\")", URI::class)
+        override fun getDefault(): CodeBlock = CodeBlock.of("%T(%S)", URI::class, strValue)
     }
 
     data class TimeValue(
