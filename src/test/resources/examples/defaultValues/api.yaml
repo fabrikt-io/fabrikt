@@ -42,6 +42,14 @@ components:
             (e.g., using HTML).
           default: 'about:blank'
           example: 'https://zalando.github.io/problem/constraint-violation'
+        encoded_uri:
+          type: string
+          format: uri
+          default: 'https://example.org/a%20b'
+        metadata_uri:
+          type: string
+          format: uri
+          default: 'https://example.org/$metadata'
         byte_type:
           type: string
           format: byte

@@ -116,6 +116,11 @@ components:
           type: string
           nullable: true
           default: ""
+        uri-with-default-not-required:
+          type: string
+          format: uri
+          nullable: false
+          default: 'https://example.org/a%20b'
         not-null-no-default-required:
           type: string
           nullable: false

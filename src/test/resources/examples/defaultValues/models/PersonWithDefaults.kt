@@ -61,6 +61,16 @@ public data class PersonWithDefaults(
   @get:NotNull
   @param:JsonInclude(JsonInclude.Include.NON_NULL)
   public val uriType: URI = URI("about:blank"),
+  @param:JsonProperty("encoded_uri")
+  @get:JsonProperty("encoded_uri")
+  @get:NotNull
+  @param:JsonInclude(JsonInclude.Include.NON_NULL)
+  public val encodedUri: URI = URI("https://example.org/a%20b"),
+  @param:JsonProperty("metadata_uri")
+  @get:JsonProperty("metadata_uri")
+  @get:NotNull
+  @param:JsonInclude(JsonInclude.Include.NON_NULL)
+  public val metadataUri: URI = URI("https://example.org/${'$'}metadata"),
   @param:JsonProperty("byte_type")
   @get:JsonProperty("byte_type")
   @get:NotNull
