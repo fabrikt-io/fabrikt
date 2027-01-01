@@ -90,11 +90,12 @@ sealed class OasDefault {
     ) : OasDefault() {
         override fun getDefault(): CodeBlock =
             CodeBlock.of(
-                "%T.of(${inner.getDefault()})",
+                "%T.of(%L)",
                 ClassName(
                     "org.openapitools.jackson.nullable",
                     "JsonNullable",
                 ),
+                inner.getDefault(),
             )
     }
 
